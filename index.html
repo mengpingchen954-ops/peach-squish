@@ -22,7 +22,7 @@ button:active{transform:translateY(2px) scale(.96);box-shadow:0 1px 0 #c5a282}
 button[aria-pressed=true]{color:#fffef4;background:#225847;border-color:#33745e;box-shadow:0 3px 0 #123a30,0 5px 10px #4c482c29}
 button:focus-visible,input:focus-visible{outline:3px solid #8c4127;outline-offset:4px}
 #sound[aria-pressed=true] .waves,#sound[aria-pressed=false] .mute{display:none}
-.controls{display:flex;gap:10px}
+.controls{display:grid;grid-template-columns:repeat(6,1fr);width:100%;gap:8px}.controls button{padding:0 6px;letter-spacing:0}
 #soft{position:fixed;top:max(16%,110px);left:50%;transform:translateX(-50%);background:none;border:0;box-shadow:none;min-height:42px;font-size:13px;color:#513b29}
 #soft:before{content:"";width:32px;height:19px;border-radius:20px;background:radial-gradient(circle at 10px 50%,ivory 6px,transparent 7px),#ad8c70}
 #soft[aria-pressed=true]:before{background:radial-gradient(circle at 22px 50%,ivory 6px,transparent 7px),#225847}
@@ -35,7 +35,17 @@ i:before{content:"";position:absolute;top:-3px;left:10px;width:10px;height:6px;b
 button:nth-child(2) i{background:radial-gradient(circle at 29% 26%,#f0ffc4,#c2de66 33%,#7bb536 64%,#447734)}
 button:nth-child(3) i{background:radial-gradient(circle at 28% 24%,#d0ceff,#8687d2 35%,#484598 62%,#373578)}
 button:nth-child(3) i:before{background:#414283;top:2px;left:9px;width:8px;height:8px;clip-path:polygon(0 24%,39% 27%,50% 0,65% 27%,100% 18%,78% 55%,90% 99%,45% 75%,8% 100%,23% 55%)}
-@media(max-width:390px){.controls{gap:6px}.controls button{padding:0 10px}}
+button:nth-child(4) i{border-radius:48% 48% 65% 65% / 38% 38% 78% 78%;background:radial-gradient(#ffd57a 16%,transparent 24%) 0 0/6px 6px,radial-gradient(circle at 30% 21%,#ff7060,#de1a29 69%,#93122b)}
+button:nth-child(4) i:before{left:3px;width:15px;height:7px;clip-path:polygon(0 92%,30% 24%,20% 0,52% 23%,80% 0,72% 30%,100% 93%,55% 59%,38% 100%,33% 64%)}
+button:nth-child(5) i{height:18px;background:radial-gradient(circle at 32% 23%,#ffdb76,#ff9911 40%,#e95909)}
+button:nth-child(6) i{width:19px;height:21px;background:radial-gradient(ellipse,#fcf0bf 16%,#586028 27%,#a6c63d 38%,#86a331 54%,#866136 60%);transform:rotate(24deg)}
+button:nth-child(6) i:before{display:none}
+@media(max-width:960px){
+ .controls{gap:4px;max-width:470px}
+ .controls button{flex-direction:column;font-size:12px;min-height:56px;gap:3px;padding:5px 0 2px;border-radius:18px}
+}
+@media(max-width:350px){.controls{gap:2px}.controls button{min-width:42px}}
+@media(max-height:430px) and (orientation:landscape){footer .controls{max-width:365px}footer label{display:none}#compare{top:24%;bottom:auto}}
 @media(max-height:720px){header{top:3%}footer{gap:8px;bottom:2.5%}#soft{top:13%}}
 @media(max-height:600px){header{top:2%;width:95%}footer{bottom:1%;gap:4px}h1{font-size:19px}h1 small,output{display:none}#soft{top:7.5%}header button{width:46px;height:46px}}
 @media(max-height:430px) and (orientation:landscape){#soft{top:14%;left:14%}footer{flex-direction:row;justify-content:center;gap:24px}#visc{width:84px}}
@@ -50,7 +60,7 @@ button:nth-child(3) i:before{background:#414283;top:2px;left:9px;width:8px;heigh
 <button id="soft" aria-pressed="false">只捏软芯</button>
 <footer>
 <output>轻按凹陷 · 按住划开脆壳</output>
-<div class="controls"><button aria-pressed="true"><i></i>蜜桃</button><button><i></i>青提</button><button><i></i>蓝莓</button></div>
+<div class="controls"><button aria-pressed="true"><i></i>蜜桃</button><button><i></i>青提</button><button><i></i>蓝莓</button><button><i></i>草莓</button><button><i></i>蜜橘</button><button><i></i>猕猴桃</button></div>
 <label for="visc">黏度 <input id="visc" type="range" min="0" max="100" value="64" step="1"><span id="level">64</span></label>
 </footer>
 <script src="./three.min.js"></script>
@@ -74,11 +84,34 @@ function shape(u,v,part){
   }else if(hue===1){
    let f=1-.094*b+.021*sin(3*u+.72)*sin(v)**2
    x=.815*a*f+.136*b;y=1.044*b-.033*a-.054*max(0,b)**16;z=.856*c*f
+  }else if(hue===3){
+   const f=(.842+.329*b-.053*b*b)*(1+.025*sin(5*u+.9)*sin(v)**3+.016*cos(3*u)*sin(v)**2)
+   x=a*f+.059*b;y=1.044*b-.168*max(0,b)**7+.032*a;z=.92*c*f
+  }else if(hue===4){
+   const f=1.011+.011*cos(10*u+.3)*sin(v)**2+.012*sin(3*u)*sin(v)**2
+   x=a*f;y=.877*b-.124*b**13+.017*a;z=c*f
+  }else if(hue===5){
+   const f=.817+.084*b*b+.023*sin(3*u)*sin(v)**2
+   x=a*f-.173*b;y=1.062*b+.104*a-.062*b**15;z=.813*c
   }else{
    let pole=-.215*a+.767*b+.604*c
    let f=1+.019*sin(5*u+.5)*sin(v)**2-.124*exp(-29*(1-pole))+.019*a*b
    x=1.012*a*f;y=.942*b*f;z=c*f
   }
+ }else if((hue===3||hue===4)&&part===1){
+  const berry=hue===3,angle=(berry?7:5)*u+.27*sin(3*u)+.52
+  const tip=(.5+.5*cos(angle))**(berry?1.65:.72)
+  const r=h*(berry?.213+.516*tip*(1+.151*sin(u*4)):.124+.103*tip)
+  x=(berry?.057:0)+sin(u)*r
+  y=berry?.955+.082*sin(PI*h)-.135*r+.145*r*sin(4*u+.3):.833-.029*h+.015*cos(angle)
+  z=cos(u)*r
+  a=sin(u);c=cos(u)
+ }else if(hue===3||hue===4){
+  const berry=hue===3,r=(berry?.043:.036)*min(1,sin(v)*6)*(1+.48*(1-h))
+  x=(berry?.057:0)+r*sin(u)-(berry?.103:.029)*h
+  y=(berry?.882:.753)+h*(berry?.282:.15)+.009*cos(u)*h
+  z=r*cos(u)+.027*h
+  a=sin(u);c=cos(u)
  }else if(hue===2){
   // A flared five-lobed calyx around the recessed blossom end.
   let k=.5+.5*cos(5*u+.45+.21*sin(3*u))
@@ -197,8 +230,10 @@ vec3 backdrop(float x,float y,float p){
  vec3 maple=vec3(1.,.869,.736)*(light+grain+fleck*.027);
  float shade=.043*g((y+.57*x-2.)*2.)+.033*g((y-.41*x+1.91)*3.);
  vec2 radii=hue<.5?vec2(1.01,.92):hue<1.5?vec2(.82,1.01):vec2(1.,.94);
+ if(hue>2.5)radii=hue<3.5?vec2(.847+.224*y,.986):hue<4.5?vec2(1.,.851):vec2(.824,1.03);
  vec2 q=vec2(x-.102,y+.156)-vec2(hue>.5&&hue<1.5?.13*y:.02*y,0.);
- float d=length(q/radii/vec2(1.+p*.08,1.-p*.066));
+ if(hue>4.5)q.x+=.139*y;
+ float d=length(q/max(radii,vec2(.24))/vec2(1.+p*.08,1.-p*.066));
  float ao=.25*sm(1.39,.64,d)+.177*sm(1.07,.88,d)+.163*g((d-.836)*6.8);
  float castShadow=sm(1.68,.67,length((q+vec2(-.16,.11))/radii));
  return maple*(1.-shade)*(1.-(1.-openness)*(vec3(.83,1.,1.05)*ao+vec3(.105,.145,.152)*castShadow));
@@ -230,6 +265,15 @@ vec3 shade(vec3 N,vec3 l){
  float diffuse=.712+.351*nl+.066*N.z;
  if(layer<2.5){
   float h=v*.5+.5;
+  if(hue>2.5){
+   float a=atan(u,w);
+   float phase=(hue<3.5?7.:5.)*a+.27*sin(3.*a)+.52;
+   float vein=g(sin(.5*phase)*11.);
+   vec3 green=mix(vec3(.091,.219,.016),vec3(.458,.619,.079),.34+.39*h+.19*cos(phase)+.38*clouds);
+   if(layer>1.5)green=mix(vec3(.23,.322,.035),vec3(.709,.627,.24),sm(.89,.97,h)+.11*sin(a*12.));
+   else green+=.16*vein+.044*sin(41.*h+.9*abs(sin(.5*phase))*6.);
+   return green*(.5+.76*lit)+.059*detail+.08*pow(spec,18.);
+  }
   if(hue>1.5){
    float a=atan(w,u);
    float rays=sin(27.*a+h*3.)*.04+sin(13.*a)*.04;
@@ -305,6 +349,63 @@ vec3 shade(vec3 N,vec3 l){
   }
   return mix(skin,vec3(1.,.998,.942),shine)+vec3(.06,.078,.105)*sm(.22,.91,lit);
  }
+ if(hue>2.5&&hue<3.5){
+  // Stagger seed rows and taper their spacing around the tip.
+  float lat=acos(clamp(v,-1.,1.))*5.18;
+  float row=floor(lat);
+  float b=cos((row+.5)/5.18);
+  float count=max(4.,floor(34.*sqrt(max(0.,1.-b*b))*(.87+.28*b)));
+  vec2 st=vec2(atan(u,w)*count/6.283185+.48*row,lat);
+  vec4 seed=tile(floor(st)+vec2(81.,93.));
+  vec2 q=fract(st)-.5+.246*(seed.xy-.5);
+  q.x+=q.y*.232*(seed.z-.5);
+  float r=length(q*vec2(1.06,.896));
+  float pit=g(4.76*r);
+  float blush=sm(-.4,1.,v+.62*clouds+.33*grain);
+  vec3 col=mix(vec3(.797,.023,.042),vec3(.995,.185,.072),blush);
+  col=mix(col,vec3(.979,.778,.283),sm(.73,.988,v+.081*clouds));
+  col*=.766+.364*nl+.083*N.z+.154*clouds+.086*grain;
+  col*=1.-.36*pit-.49*sm(.85,1.,v);
+  col+=.026*detail.r+.14*g((r-.206)*14.)*sat(q.x*3.-q.y*3.);
+  float pip=length(q*vec2(13.9+2.*q.y,7.05));
+  vec3 gold=mix(vec3(.841,.355,.041),vec3(1.,.873,.337),seed.w);
+  col=mix(col,gold*(.67+.29*lit+.32*q.y),sm(1.17,.78,pip));
+  col+=.284*g(length(q-vec2(-.025,.055))*34.);
+  float glint=pow(spec,42.)*.26+pow(spec,185.)*.58;
+  return col+glint*(1.-.92*pit)+.113*rim+.07*g((N.y-.59)*13.)*lit;
+ }
+ if(hue>3.5&&hue<4.5){
+  float longitude=atan(u,w);
+  float ribs=pow(.5+.5*cos(longitude*10.+.36*sin(4.*longitude)+.91*clouds+.3),6.);
+  float pit=sm(.72,1.,v);
+  vec2 st=uv*43.;
+  vec4 cell=tile(floor(st));
+  vec2 q=fract(st)-.5+.49*(cell.xy-.5);
+  float oil=length(q)/(.116+.154*cell.z);
+  float textureVal=.103*grain+.065*fleck+.069*clouds-.211*g(oil*1.28)+.063*g((oil-1.)*3.)*sat(3.*(q.x-q.y));
+  vec3 orange=mix(vec3(1.,.409,.011),vec3(1.,.715,.033),sat(.39+.42*v+.58*clouds));
+  orange*=vec3(.927,.823,.716)+.293*nl+.106*N.z+textureVal;
+  orange*=1.-.32*pit-(.028+.124*pit)*ribs;
+  orange+=.109*pow(spec,14.)+.191*pow(spec,91.)*(.71+3.3*textureVal);
+  return orange+.078*rim+.036*detail.g;
+ }
+ if(hue>4.5){
+  float a=atan(u,w-.18);
+  float scar=length(vec2(u,w-.18))+.018*sin(9.*a)+.019*grain;
+  float fiber=tile(vec2(uv.x*279.+uv.y*74.+3.*noiseAt(uv*6.),uv.y*40.)).r;
+  float fur=.138*fleck+.156*detail.r+.133*grain+.203*(fiber-.5);
+  vec3 skin=mix(vec3(.375,.206,.076),vec3(.766,.608,.293),.463+.85*clouds+.112*lit);
+  skin*=.722+.373*nl+.094*N.z;
+  skin+=vec3(.97,.853,.56)*fur;
+  skin+=vec3(.97,.783,.532)*(.232*rim+.084*pow(spec,7.));
+  if(v>.73){
+   vec3 end=vec3(.281,.153,.048)*(.927+.161*sin(17.*a)+.23*noiseAt(uv*131.));
+   end+=.097*g((scar-.105)*60.)+.248*g((scar-.046)*68.)+.114*detail.r;
+   skin=mix(skin,end,sm(.168,.124,scar));
+  }
+  return skin;
+ }
+
  float pole=dot(l,vec3(-.215,.767,.604));
  float r=sqrt(max(.0,2.-2.*pole));
  float rubbed=cloud(uv*2.2+vec2(13.,3.))-.5;
@@ -353,6 +454,9 @@ vec3 inside(vec2 p){
  vec3 cream=vec3(1.,.95,.83);
  if(hue>.5){peach=vec3(.529,.642,.192);gold=vec3(.862,.919,.492);cream=vec3(.98,1.,.76);}
  if(hue>1.5){peach=vec3(.224,.048,.234);gold=vec3(.586,.218,.334);cream=vec3(.936,.769,.665);}
+ if(hue>2.5){peach=vec3(.795,.038,.099);gold=vec3(1.,.327,.298);cream=vec3(1.,.866,.735);}
+ if(hue>3.5){peach=vec3(.955,.307,.028);gold=vec3(1.,.684,.074);cream=vec3(1.,.928,.621);}
+ if(hue>4.5){peach=vec3(.273,.522,.064);gold=vec3(.715,.837,.149);cream=vec3(1.,.983,.717);}
  vec3 c=mix(peach,gold,w);
  float fold=smoothstep(.47,.91,bands+.075*sin(22.*bands+h*7.));
  c=mix(c,cream,fold*.66+.15*(1.-thickness));
@@ -374,6 +478,7 @@ vec3 inside(vec2 p){
   vec3 bead=mix(peach*.89,gold*1.13,m.a);
   bead*=.89+.31*b;
   bead+=cream*(pow(max(0.,dot(B,normalize(vec3(-.38,.46,1.)))),13.)*.86+.37*max(-b,0.)+.17*(1.-m.b));
+  if(hue>4.5)bead=vec3(.063,.047,.029)+.3*pow(max(0.,b),9.);
   c=mix(c,bead,smoothstep(0.,.38,m.b)*.91);
  }
  c=mix(c,vec3(1.,.996,.98),sat(gloss));
@@ -393,6 +498,9 @@ void main(){
   float lit=abs(dot(n,vec3(-.46,.78,.43)));
   vec3 skin=hue<.5?vec3(.94,.29,.187):hue<1.5?vec3(.63,.785,.16):vec3(.175,.216,.365);
   vec3 flesh=hue<.5?vec3(1.,.842,.597):hue<1.5?vec3(.952,.966,.645):vec3(.65,.563,.706);
+  if(hue>2.5){skin=vec3(.891,.056,.068);flesh=vec3(.996,.565,.474);}
+  if(hue>3.5){skin=vec3(1.,.446,.024);flesh=vec3(1.,.844,.553);}
+  if(hue>4.5){skin=vec3(.476,.307,.139);flesh=vec3(.717,.826,.255);}
   rgb=mix(skin,flesh,local.z< -2.5||local.y>.5?.87:.3*local.x)*(.49+.58*lit);
   rgb+=.19*pow(abs(dot(n,normalize(vec3(-.36,.31,.88)))),25.);
  }else{
@@ -509,9 +617,22 @@ function initGel(){
   const y=j*.078-.041+(rand()-.5)*.023,x=(i+.5*(j&1))*.09+(rand()-.5)*.026
   let rad=hue===0?(x/(.885+.072*y))**2+((y+.024)/.799)**2:
       hue===1?((x-.13*y)/.707)**2+(y/.887)**2:(x/.91)**2+(y/.826)**2
+  if(hue===3)rad=((x-.06*y)/(.723+.27*y))**2+(y/.854)**2
+  if(hue===4)rad=(x/.924)**2+(y/.735)**2
+  if(hue===5)rad=((x+.16*y)/.724)**2+(y/.89)**2
   if(rad>1)continue
   let ink=.45+.21*sin(7*y+5.8*x+2.2*sin(4*x-3.9*y))+.135*sin(x*17-22*y)+.21*rand()
   const q={x,y,ox:x,oy:y,rx:x,ry:y,vx:0,vy:0,ink,bead:rand()<.17?.019+rand()**1.6*.048:0,type:rand(),weight:.84+.26*(1-rad),dye:0}
+  // Pigment and seeds move with the same parcels as the pulp.
+  if(hue===3){
+   q.ink=.19+.67*exp(-13*(x-.06*y)**2)*(.97+.29*y)+.17*rand()
+  }else if(hue===4){
+   const segment=Math.cos(Math.atan2(y,x)*10+.27)
+   q.ink=.39+.47*segment**7+.16*rand()+.12*sqrt(rad)
+  }else if(hue===5){
+   q.ink=.22+.77*exp(-rad*11)+.18*rand()+.106*cos(28*Math.atan2(y,x))
+   q.bead=rad>.109&&rad<.326&&rand()>.27?.022+rand()*.012:0
+  }
   for(const b of particles){
    let d=Math.hypot(b.x-x,b.y-y)
    if(d<.129)bonds.push({a:q,b,rest:d,len:d})
@@ -544,6 +665,7 @@ function startKnead(id,x,y){
  }
  fingers.set(id,{x,y,u:x,v:y,ax:x,ay:y,mass:heldMass,age:0,travel:0,speed:0})
 }
+const elasticity=[1,1.45,.72,.81,1.24,1.08]
 function stepPulp(dt){
  let open=clamp01((total-remaining)/132)
  gel.free+=(open-gel.free)*(1-exp(-6*dt))
@@ -552,7 +674,7 @@ function stepPulp(dt){
  if(!open&&!gel.naked)return
  const free=gel.free
  const drag=exp(-dt*(6+viscosity*6.7))
- const elastic=(17+52*(1-viscosity))*(hue===1?1.45:hue===2?.72:1)
+ const elastic=(17+52*(1-viscosity))*elasticity[hue]
  for(const a of particles){
   a.px=a.x;a.py=a.y
   a.vx*=drag;a.vy*=drag
@@ -811,7 +933,7 @@ function buildThree(T){
  }
  return {resize:(w,h)=>renderer.setSize(w,h,false),render(){
   for(let m of meshes)if(m.part>0){
-   m.mesh.visible=m.part<3?!gel.naked&&gel.fold<1&&(hue===0||m.part===(hue===1?2:1)):!gel.naked
+   m.mesh.visible=m.part<3?!gel.naked&&gel.fold<1&&(hue===0||hue===3||hue===4||hue===1&&m.part===2||hue===2&&m.part===1):!gel.naked
    if(m.mesh.visible)for(let k of keys)m.geom.attributes[k].needsUpdate=true
   }
   uni.openness.value=gel.free;uni.press.value=p;uni.hue.value=hue;
