@@ -272,6 +272,7 @@ void main(){
 varying vec3 pt,local,norm;
 
 uniform sampler2D pulp,noiseMap;
+uniform vec3 pulpTransform;
 uniform float openness;
 uniform float layer,press,hue;
 float sat(float x){return min(1.,max(0.,x));}
@@ -475,12 +476,11 @@ vec3 shade(vec3 N,vec3 l){
 }
 
 float fillAt(vec2 v){return texture2D(pulp,v).r;}
+vec2 pulpUV(vec2 p){
+ return ((p+vec2(0.,pulpTransform.z))*pulpTransform.xy)/4.2+.5;
+}
 vec3 inside(vec2 p){
- float contained=layer< -1.5?0.:1.-sm(.01,.51,openness);
- vec2 pulpPoint=p;
- pulpPoint.y+=(.022+press*.112)*contained;
- pulpPoint*=1.+vec2(.16,.25)*contained;
- vec2 uv=pulpPoint/4.2+.5;
+ vec2 uv=layer< -1.5?p/4.2+.5:pulpUV(p);
  vec3 desk=backdrop(p.x,p.y,press);
  if(openness<.00001||max(abs(p.x),abs(p.y))>2.06)return desk;
  vec4 m=texture2D(pulp,uv);
@@ -568,6 +568,11 @@ void main(){
   if(hue>4.5){skin=vec3(.476,.307,.139);flesh=vec3(.717,.826,.255);}
   rgb=mix(skin,flesh,local.z< -2.5||local.y>.5?.87:.3*local.x)*(.49+.58*lit);
   rgb+=.19*pow(abs(dot(n,normalize(vec3(-.36,.31,.88)))),25.);
+  if(local.z> -2.){
+   vec4 gel=texture2D(pulp,pulpUV(pt.xy));
+   float depth=(local.z+2.)*2.+.34*gel.b+.12*n.y;
+   rgb=mix(rgb,inside(pt.xy),sm(.08,.39,gel.r)*min(.92,depth));
+  }
  }else{
   rgb=shade(normalize(norm+vec3(.00001)),local);
  }
@@ -674,6 +679,7 @@ function pulpTexture(){
  return map
 }
 const liquid=pulpTexture(),spray=pulpTexture()
+const pulpTransform=new T.Vector3(1,1,0)
 const gel={naked:false,free:0,fold:0,grab:false,energy:0,nextSound:0}
 const particles=[],bonds=[],fingers=new Map(),heads=new Int16Array(64*64),links=new Int16Array(25*23)
 const clamp01=x=>max(0,min(1,x))
@@ -714,8 +720,11 @@ function initGel(){
  gel.stem=panels.reduce((a,b)=>dot(a.n,crown)>dot(b.n,crown)?a:b)
  for(let c of panels){
   let [x,y]=shape(...core.pts[c.ref.k/3],0)
-  c.anchor=particles.reduce((a,b)=>(a.x-x)**2+(a.y-y)**2<(b.x-x)**2+(b.y-y)**2?a:b)
+  c.anchor=nearestPulp(x,y)
  }
+}
+function nearestPulp(x,y){
+ return particles.reduce((a,b)=>(a.x-x)**2+(a.y-y)**2<(b.x-x)**2+(b.y-y)**2?a:b)
 }
 function bareCore(color=hue){
  reset(color)
@@ -981,13 +990,13 @@ function drive(dt){
 function launch(c,o){
  let [x,y,z]=o
  let outward=Math.atan2(y-c.ay,x-c.ax)+.78*(rnd()-.5)
- let speed=reduceMotion.matches?.08:.15+1.31*rnd()**2
- c.cling=c.salt<.37&&z>.06
+ let speed=reduceMotion.matches?.08:.15+1.04*rnd()**2
+ c.mix=0
  c.x=x;c.y=y;c.z=z
  c.vx=speed*(cos(outward)+.85*x)
  c.vy=speed*(sin(outward)+.85*y)
  c.vz=.46+.59*rnd()
- c.size=z<-.04||c.salt>.75?0:c.cling?.31+rnd()*.62:.12+.62*rnd()**2
+ c.size=z<-.04?0:.22+.49*rnd()**2
  c.height=0;c.yaw=0;c.spin=(rnd()-.5)*14;c.angle=0;c.flip=(rnd()-.5)*17
  c.bounces=0;c.age=0;c.state=2
  c.detached=new Float32Array((c.end-c.start)*3)
@@ -1008,13 +1017,24 @@ function launch(c,o){
 }
 function flight(c,dt){
  c.age+=dt
+ const {x:sx,y:sy,z:offset}=pulpTransform
+ // Sticky flakes catch at the break. The others can be picked up even after landing.
+ if(c.size&&!c.cling&&(c.bounces||c.salt<.37)){
+  const x=c.x*sx,y=(c.y+offset)*sy,q=nearestPulp(x,y)
+  if(Math.hypot(q.x-x,q.y-y)<.106+.08*c.size){
+   c.anchor=q;c.cling=true;c.height=0;c.flip=c.spin=0
+  }
+ }
  if(c.cling){
-  let k=1-exp(-dt*16)
-  c.x+=(c.anchor.x-c.x)*k;c.y+=(c.anchor.y-c.y)*k
-  c.z+=(.24-c.z)*k
-  if(c.age>.44)c.flip=c.spin=0
+  const q=c.anchor,k=1-exp(-dt*25)
+  const dx=(q.x/sx-c.x)*k,dy=(q.y/sy-offset-c.y)*k
+  c.x+=dx;c.y+=dy;c.z+=(.18-c.z)*k
+  c.finalYaw+=3*(dx*sin(c.salt*2*PI)-dy*cos(c.salt*2*PI))
+  if(fingers.size)c.mix=min(1,c.mix+dt*q.dye*(.65+3*Math.hypot(q.vx,q.vy)))
  }else if(c.bounces<3){
   c.x+=dt*c.vx;c.y+=dt*c.vy
+  if(abs(c.x)>min(1.55,1/zoom[0]-.13)&&c.x*c.vx>0)c.vx*=-.52
+  if(abs(c.y)>.69/zoom[1]-.12&&c.y*c.vy>0)c.vy*=-.52
   c.vx*=exp(-3.6*dt);c.vy*=exp(-3.6*dt)
   c.vz-=6.6*dt;c.height+=dt*c.vz
   if(c.height<0){
@@ -1024,13 +1044,14 @@ function flight(c,dt){
   c.z+=(.08+c.height-c.z)*(1-exp(-dt*13))
  }
  c.angle+=dt*c.flip;c.yaw+=dt*c.spin
- if(c.age>=.85)c.state=3
+ if(!c.size&&c.age>=.34)c.state=3
 }
 function place(c,id){
  let [P,A,M]=shell.buffers
  let flat=min(1,c.age/.34),ang=c.angle,phi=c.yaw
  flat=flat*flat*(3-2*flat)
- let size=(c.size+(1-c.size)*(1-flat))*clamp01((.85-c.age)/.32)
+ let size=(c.size+(1-c.size)*(1-flat))*(1-.2*c.mix)
+ let depth=c.cling?.09+.08*c.salt+.15*c.mix:0
  let rx=c.startPitch+ang,ry=c.startYaw+phi
  let u=cos(rx),v=sin(rx),a=cos(ry),b=sin(ry)
  let q=c.finalYaw,cs=cos(q),sn=sin(q)
@@ -1041,7 +1062,7 @@ function place(c,id){
   P[j]=c.x+(X*a+z*b)*(1-flat)+flat*xf
   P[j+1]=c.y+y*(1-flat)+flat*(.79*yf+.61*Z)
   P[j+2]=min(1.97,c.z)+(-X*b+z*a)*(1-flat)+flat*(-.61*yf+.79*Z)
-  A[j]=c.salt;A[j+1]=shell.pts[i].kind;A[j+2]=-2
+  A[j]=c.salt;A[j+1]=shell.pts[i].kind;A[j+2]=-2+depth
   M[j]=b*u*(1-flat)+3.2*X+.7*flat*(c.salt-.46)
   M[j+1]=v*(1-flat)+(.47+.32*sn)*flat+2.7*Y
   M[j+2]=a*u*(1-flat)+.83*flat+.05
@@ -1051,7 +1072,7 @@ function place(c,id){
   let j=12*id+i*3,x=(i%2)*2-1,y=i<2?-1:1
   let [pos,orig]=shadeMesh.buffers
   pos[j]=c.x+s*x+.135*h;pos[j+1]=c.y+s*.76*y-.014;pos[j+2]=-1.7
-  orig[j]=x;orig[j+1]=y;orig[j+2]=.33/(1+7*h)
+  orig[j]=x;orig[j+1]=y;orig[j+2]=.33*(1-2.4*depth)/(1+7*h)
  }
 }
 
@@ -1067,7 +1088,7 @@ function buildThree(T){
  map.wrapS=map.wrapT=T.RepeatWrapping
  map.minFilter=map.magFilter=T.LinearFilter
  map.needsUpdate=true
- let uni={noiseMap:{value:map},pulp:{value:liquid},openness:{value:0},zoom:{value:zoom},centerY:{value:centerRatio*2-1},press:{value:0},hue:{value:0}}
+ let uni={noiseMap:{value:map},pulp:{value:liquid},pulpTransform:{value:pulpTransform},openness:{value:0},zoom:{value:zoom},centerY:{value:centerRatio*2-1},press:{value:0},hue:{value:0}}
  for(let m of meshes){
   if(m.part===0)continue;
   let geom=new T.BufferGeometry()
@@ -1254,6 +1275,9 @@ function updateShell(dt){
  impact*=exp(-dt*17)
 }
 function paint(dt){
+ // Use the same pulp coordinates for fragment contact and rendering inside the shell.
+ const t=clamp01((gel.free-.01)/.5),contained=1-t*t*(3-2*t)
+ pulpTransform.set(1+.16*contained,1+.25*contained,(.022+p*.112)*contained)
  if(!gel.naked&&remaining)for(let m of meshes)if(m.part===0||m.part>0&&m.part<3&&gel.fold<1)bake(m,p*(1-.7*gel.free)+impact*.046,touchX,touchY)
  if(!gel.naked)updateShell(dt)
  if(remaining<total){
@@ -1266,7 +1290,7 @@ function paint(dt){
 let last=0,travel=0,lastX=0,lastY=0,carry=0
 function frame(ms){
  let dt=last?min(.066,(ms-last)/1000):1/60;last=ms
- let motion=jets.length||(gel.fold>0&&gel.fold<1)||held!==null||gel.energy>.014||abs(rate)+abs(p)>.0001||panels.some(c=>c.state===2||c.state===1&&(!c.stuck||c.age<.2))
+ let motion=jets.length||(gel.fold>0&&gel.fold<1)||held!==null||gel.energy>.014||abs(rate)+abs(p)>.0001||panels.some(c=>c.state===2&&c.age<.85||c.state===1&&(!c.stuck||c.age<.2))
  if(dirty||motion){
   // Fixed steps keep the elastic response consistent on high refresh screens.
   carry+=dt
