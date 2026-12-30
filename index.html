@@ -729,7 +729,6 @@ function nearestPulp(x,y){
 function finishShell(){
  remaining=visibleShell=0
  jets.length=0
- for(const q of particles)if(q.type)q.bead=0
  statusEl.textContent='揉捏软芯，双指拉开'
 }
 function bareCore(color=hue){
