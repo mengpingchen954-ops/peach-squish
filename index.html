@@ -99,7 +99,7 @@ dialog label,#compare{border-top:1px solid var(--line)}
 @media(prefers-reduced-motion:reduce){button,.controls button:before{transition:none}}
 </style>
 <main>
-<canvas id="fruit" tabindex="0" aria-label="按住揉捏，拖动拉丝。键盘可用空格和方向键。"></canvas>
+<canvas id="fruit" tabindex="0" aria-label="轻按回弹，用力按或长按破壳，拖动拉丝。键盘可用空格和方向键。"></canvas>
 <header>
 <h1><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M14 8C10 9 5 6 5 2c5-1 8 1 9 6m2 0C17 2 23 0 30 2c-3 5-8 7-14 6M3 11C7 6 15 9 16 15c1 5 0 8-2 11 5-4 6-11 2-16 7-4 15 0 14 9-1 6-10 10-15 12C9 27-3 22 3 11"/></svg>桃气捏捏</h1>
 <button id="sound" aria-label="静音" aria-pressed="false" title="静音"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="waves" d="M16 8q4 4 0 8m3-11q6 7 0 14"/><path class="mute" d="m16 9 6 6m0-6-6 6"/></svg></button>
@@ -108,7 +108,7 @@ dialog label,#compare{border-top:1px solid var(--line)}
 </header>
 <h2 aria-live="polite"><span>蜜桃</span><small lang="en">Peach</small></h2>
 <footer>
-<div class="hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a6 6 0 0 1 12 0M7 9a3 3 0 0 1 6 0M9 15V9a1.5 1.5 0 0 1 3 0v3l6 1.4a2.5 2.5 0 0 1 2 2.7l-1 5.4h-9l-5-6a1.65 1.65 0 0 1 2.4-2.2Z"/></svg><output>轻按揉捏，滑动剥开</output></div>
+<div class="hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a6 6 0 0 1 12 0M7 9a3 3 0 0 1 6 0M9 15V9a1.5 1.5 0 0 1 3 0v3l6 1.4a2.5 2.5 0 0 1 2 2.7l-1 5.4h-9l-5-6a1.65 1.65 0 0 1 2.4-2.2Z"/></svg><output>轻按回弹，重按或长按破壳</output></div>
 <div class="controls" role="group" aria-label="选择水果">
 <button aria-label="蜜桃" data-en="Peach" aria-pressed="true"></button>
 <button aria-label="青提" data-en="Green Grape" aria-pressed="false"></button>
@@ -732,18 +732,19 @@ function bareCore(color=hue){
  remaining=0;spent=true;shell.buffers[0].fill(0)
  gel.free=1;gel.naked=true;dirty=true
  soft.setAttribute('aria-pressed',true)
- statusEl.textContent='轻戳爆珠，双指拉开'
+ statusEl.textContent='按住挤爆珠，双指拉开'
 }
 function nearby(x,y,r){
  return particles.some(a=>(a.x-x)**2+(a.y-y)**2<r*r)
 }
-function startKnead(id,x,y){
+function startKnead(id,x,y,pressure){
  const heldMass=[]
  for(let q of particles){
   let dx=q.x-x,dy=q.y-y,d=dx*dx+dy*dy
   if(d<.25)heldMass.push({q,dx,dy,k:exp(-d*(hue===2?38:hue===1?86:59))})
  }
- fingers.set(id,{x,y,u:x,v:y,ax:x,ay:y,mass:heldMass,age:0,travel:0,speed:0})
+ const pearl=!remaining&&particles.find(q=>q.type&&q.bead&&(q.x-x)**2+(q.y-y)**2<max(q.bead,.055)**2)
+ fingers.set(id,{x,y,u:x,v:y,ax:x,ay:y,mass:heldMass,age:0,travel:0,speed:0,pressure,force:0,load:0,pearl})
 }
 const elasticity=[1,1.45,.72,.81,1.24,1.08]
 function stepPulp(dt){
@@ -764,15 +765,10 @@ function stepPulp(dt){
   a.dye*=exp(-dt*3.35)
  }
  for(const f of fingers.values()){
-  f.age+=dt
-  const k=1-exp(-dt*54),sx=(f.x-f.u)*k,sy=(f.y-f.v)*k
-  f.u+=sx;f.v+=sy
-  const move=Math.hypot(sx,sy)
-  f.travel+=move
-  f.speed+=(move/dt-f.speed)*min(1,dt*16)
+  const {sx,sy}=f
   const strength=clamp01((total-remaining)/5),pull=clamp01(f.travel*7)
   const stretch=clamp01((Math.hypot(f.u-f.ax,f.v-f.ay)-.47)*.94)
-  if(strength>.22&&!gel.grab){gel.grab=true;pulpSound()}
+  if(strength>.22&&!gel.grab&&(!remaining||f.lastBurst!=null)){gel.grab=true;pulpSound()}
   const grab=(1-exp(-dt*132))*strength*pull
   for(const {q,dx,dy,k} of f.mass){
    let g=k*grab*(1-stretch*(1-k)*.92)
@@ -782,12 +778,11 @@ function stepPulp(dt){
    let dx=q.x-f.u,dy=q.y-f.v,d=dx*dx+dy*dy
    if(d>.27)continue
    let e=exp(-d*15.5)*strength
-   let push=e*dt*(4+13*exp(-f.age*8))*(1-.93*pull)
+   let push=e*dt*(4+13*exp(-f.age*8))*(1-.93*pull)*f.force
    q.x+=dx*push+sx*e*.21;q.y+=dy*push+sy*e*.21
    q.dye=max(q.dye,e*(1-.67*pull))
   }
-  if(remaining===0&&f.age>.32&&f.speed>.55&&clockTime>=nextBurst&&nearby(f.u,f.v,.16))squeeze(f.u,f.v,.48)
-  if(f.speed>.82&&strength>.6&&clockTime>gel.nextSound+.16)pulpSound(true)
+  if(gel.grab&&f.speed>.82&&strength>.6&&clockTime>gel.nextSound+.16)pulpSound(true)
  }
  // Stretch, yield and fold. Old neighbours supply filaments even between two fingers.
  for(let it=0;it<2;it++){
@@ -887,9 +882,34 @@ function pack(map){
 // Ejected pulp stretches over the peel. Heavy strands recede before the droplets land.
 const jets=[]
 let nextBurst=0
+function pressPulp(f){
+ if(f.force<.78||f.load<.07||clockTime<nextBurst||!nearby(f.u,f.v,.18))return
+ const repeat=f.lastBurst!=null
+ if(repeat&&f.speed<.55&&(remaining<total*.28||f.lastBurst-remaining<12))return
+ if(remaining){
+  // Only a hole under this finger can vent. Let its flake lift clear first.
+  let face,nearest=.22**2
+  for(const c of panels){
+   const [x,y,z]=center(c)
+   if(z<0)continue
+   const d=(x-f.u)**2+(y-f.v)**2
+   if(d<.15**2&&c.state<2)return
+   if(d<nearest){nearest=d;face=c}
+  }
+  if(!face||face.state<2||face.age<.1)return
+ }
+ const pearl=f.pearl
+ if(pearl?.bead&&f.travel<.12){
+  pearl.bead=0
+  pop(true,.125,0,2.25)
+ }
+ let power=remaining?1:pearl?.82:.63
+ if(repeat)power=remaining?.66:.48
+ squeeze(f.u,f.v,(f.force-.5)*2*power)
+ f.lastBurst=remaining
+}
 function squeeze(x,y,force){
- if(clockTime<nextBurst)return
- nextBurst=clockTime+.26
+ nextBurst=clockTime+.38
  const count=reduceMotion.matches?5:Math.round(17*force)
  const spread=reduceMotion.matches?.32:1
  const width=min(2,1/zoom[0]),height=min(2,.72/zoom[1])
@@ -978,13 +998,20 @@ function pulpSound(lift=false){
 }
 
 function drive(dt){
- let down=held!==null
- if(down)hold+=dt
- let target=down?min(1,.53+hold*1.55)*(hue===2?1.13:hue===1?.89:1):0
+ for(const f of fingers.values()){
+  f.age+=dt
+  f.force=f.pressure??min(1,.18+f.age*1.6)
+  f.load=f.force>=.64?f.load+dt:0
+  const k=1-exp(-dt*54)
+  f.sx=(f.x-f.u)*k;f.sy=(f.y-f.v)*k
+  f.u+=f.sx;f.v+=f.sy
+  const move=Math.hypot(f.sx,f.sy)
+  f.travel+=move
+  f.speed+=(move/dt-f.speed)*min(1,dt*16)
+ }
+ let target=(fingers.get(held)?.force||0)*(hue===2?1.13:hue===1?.89:1)
  rate+=((target-p)*(hue===1?412:324)-rate*(hue===2?21:hue===1?14.5:17.4))*dt;p+=rate*dt
  touchX+=(targetX-touchX)*min(1,dt*35);touchY+=(targetY-touchY)*min(1,dt*35)
- let dx=touchX-lastX,dy=touchY-lastY
- travel+=sqrt(dx*dx+dy*dy);lastX=touchX;lastY=touchY
  clockTime+=dt
 }
 function launch(c,o){
@@ -1011,8 +1038,6 @@ function launch(c,o){
  c.startYaw=Math.atan2(normal[0],normal[2])
  c.finalYaw=PI*2*rnd()
  remaining--;hitSound++;impact=min(1,impact+.19)
- if(remaining===total-1)squeeze(.42*x+.58*c.ax,.42*y+.58*c.ay,1)
- else if(held!==null&&remaining>total*.28&&z>.1&&Math.hypot(x-touchX,y-touchY)<.77)squeeze(x,y,.66)
  if(remaining===total-5)statusEl.textContent='沿裂口拉开，松手回弹'
 }
 function flight(c,dt){
@@ -1127,7 +1152,7 @@ function resize(){
 }
 addEventListener('resize',resize);resize()
 
-let ac,master,muted=false,noise,held=null,hold=0,spent=false
+let ac,master,muted=false,noise,held=null,spent=false
 function unlock(){
  try{
   ac??=new (window.AudioContext||window.webkitAudioContext)()
@@ -1159,7 +1184,7 @@ sound.onclick=()=>{
 }
 function reset(color){
  if(hue!==color)for(let m of meshes)m.base=null
- hue=color;held=null;hold=0;clearShell();initGel();spent=false;p=.055;rate=-1.8
+ hue=color;held=null;clearShell();initGel();spent=false;p=.055;rate=-1.8
 
  soft.setAttribute('aria-pressed',false)
  statusEl.textContent=hint
@@ -1176,41 +1201,38 @@ function pointAt(e){
  let x=(e.clientX-r.left-r.width*.5)/unit,y=(r.height*centerRatio+r.top-e.clientY)/unit
  return [max(-1.8,min(1.8,x)),max(-1.73,min(1.73,y))]
 }
-function begin(id,x=0,y=0){
+function begin(id,x=0,y=0,pressure){
  unlock()
  if(held===null){
-  targetX=touchX=lastX=x;targetY=touchY=lastY=y;held=id
-  hold=travel=0;rate+=3.5;gel.grab=remaining<total&&nearby(x,y,.27)
-  if(gel.grab){
-   pulpSound()
-   const pearl=!remaining&&particles.find(q=>q.type&&q.bead&&(q.x-x)**2+(q.y-y)**2<max(q.bead,.055)**2)
-   if(pearl){
-    pearl.bead=0
-    pop(true,.125,0,2.25)
-    squeeze(pearl.x,pearl.y,.82)
-   }else squeeze(x,y,.63)
-  }else pop(false,.056)
+  targetX=touchX=x;targetY=touchY=y;held=id
+  rate+=3.5
  }
- startKnead(id,x,y)
+ startKnead(id,x,y,pressure)
 }
 function stop(id){
  if(!fingers.has(id))return
  fingers.delete(id)
  if(held===id){
   held=fingers.size?fingers.keys().next().value:null
-  if(held!==null){let q=fingers.get(held);targetX=lastX=touchX=q.x;targetY=lastY=touchY=q.y}
+  if(held!==null){let q=fingers.get(held);targetX=touchX=q.x;targetY=touchY=q.y}
  }
  if(!fingers.size&&gel.grab){pulpSound(true);gel.grab=false}
+}
+function pressureOf(e,previous){
+ // Non-pressure pointers report 0.5, and some touchscreens always report 1.
+ if(e.pointerType==='mouse'||!e.pressure)return
+ if(previous==null&&(e.pressure===.5||e.pointerType==='touch'&&e.pressure===1))return
+ return e.pressure
 }
 cv.onpointerdown=e=>{
  if(fingers.size>=2||e.button!==0)return
  let [x,y]=pointAt(e)
  if(!nearby(x,y,.27)&&!(remaining&&Math.hypot(x,y+.08)<1.04))return
- cv.setPointerCapture(e.pointerId);begin(e.pointerId,x,y)
+ cv.setPointerCapture(e.pointerId);begin(e.pointerId,x,y,pressureOf(e))
 }
 cv.onpointermove=e=>{
  let f=fingers.get(e.pointerId);if(!f)return
- let [x,y]=pointAt(e);f.x=x;f.y=y
+ let [x,y]=pointAt(e);f.x=x;f.y=y;f.pressure=pressureOf(e,f.pressure)
  if(held===e.pointerId){targetX=x;targetY=y}
 }
 cv.onpointerup=cv.onlostpointercapture=cv.onpointercancel=e=>stop(e.pointerId)
@@ -1229,8 +1251,6 @@ addEventListener('blur',()=>{for(let id of fingers.keys())stop(id)})
 
 function updateShell(dt){
  let [P,A,M]=shell.buffers,[src,uvw,ns]=core.buffers
- let reach=.244+.315*hold+.13*hold*hold+min(.17,travel*.19)
- let snapping=held!==null&&(hold>.094||travel>.079)
  let nextTime=0
  for(let id=0;id<total;id++){
   let c=panels[id]
@@ -1238,17 +1258,17 @@ function updateShell(dt){
    if(c.state===2){flight(c,dt);place(c,id)}
    continue
   }
-  let o=center(c),dx=o[0]-touchX,dy=o[1]-touchY
-  let dist=sqrt(dx*dx+dy*dy+max(0,-o[2])**2*1.45)
-  let ax=touchX,ay=touchY
-  if(fingers.size>1)for(let f of fingers.values()){
-   const d=Math.hypot(o[0]-f.u,o[1]-f.v,min(0,o[2]))
-   if(d<dist){dist=d;ax=f.u;ay=f.v}
+  let o=center(c)
+  for(const f of fingers.values()){
+   if(f.load<.035)continue
+   const reach=.244+.315*f.load+.13*f.load*f.load+min(.17,f.travel*.19)
+   const dist=Math.hypot(o[0]-f.u,o[1]-f.v,min(0,o[2])*1.2)
+   if(!c.state&&(dist<reach*(.81+.37*c.salt)||reach>=2.22))excite(c,f.u,f.v,dist)
+   if(c.stuck&&(reach>=2.22||dist<reach*.81||f.travel>.35))c.stuck=false
   }
-  if(!c.state&&snapping&&(dist<reach*(.81+.37*c.salt)||reach>=2.22))excite(c,ax,ay,dist)
   if(c.state===1){
    c.age+=dt
-   if(c.stuck&&((snapping&&reach>=2.22)||(snapping&&(dist<reach*.81||travel>.35))||remaining<65))c.stuck=false
+   if(remaining<65)c.stuck=false
    if(c.age===dt)nextTime++
    c.lift=1-exp(-c.age*24)
   }
@@ -1268,7 +1288,7 @@ function updateShell(dt){
   if(c.state===1&&!c.stuck&&c.age>c.delay)launch(c,[P[c.start*3],P[c.start*3+1],P[c.start*3+2]])
  }
 
- if(remaining===0&&!spent){spent=true;statusEl.textContent='轻戳爆珠，双指拉开'}
+ if(remaining===0&&!spent){spent=true;statusEl.textContent='按住挤爆珠，双指拉开'}
  if((hitSound>=1||nextTime>0)&&clockTime-lastSnap>.049){
   crack(hitSound>1?3:1);lastSnap=clockTime;hitSound=0
  }else if(hitSound>.38&&clockTime-lastSnap>.08){crack(0);lastSnap=clockTime;hitSound=0}
@@ -1282,12 +1302,13 @@ function paint(dt){
  if(!gel.naked)updateShell(dt)
  if(remaining<total){
   if(!gel.free)gel.free=.0011
+  for(const f of fingers.values())pressPulp(f)
   drawPulp()
   if(jets.length)drawJets()
  }
  engine.render()
 }
-let last=0,travel=0,lastX=0,lastY=0,carry=0
+let last=0,carry=0
 function frame(ms){
  let dt=last?min(.066,(ms-last)/1000):1/60;last=ms
  let motion=jets.length||(gel.fold>0&&gel.fold<1)||held!==null||gel.energy>.014||abs(rate)+abs(p)>.0001||panels.some(c=>c.state===2&&c.age<.85||c.state===1&&(!c.stuck||c.age<.2))
