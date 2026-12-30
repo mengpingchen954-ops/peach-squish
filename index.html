@@ -60,26 +60,49 @@ const cv=document.querySelector('#fruit'),statusEl=document.querySelector('outpu
 const {sqrt,sin,cos,abs,max,min,exp,floor,pow,PI}=Math;
 function shape(u,v,part){
  let a=sin(u)*sin(v),b=cos(v),c=cos(u)*sin(v),x,y,z;
- if(part===0){
-  let f=1-.138*b+.019*cos(u*5+.3)*sin(v)**4+.014*sin(3*u+b)*sin(v)**2;
-  let seam=exp(-(((a+.045*c-.055*b)/.213)**2))*max(0,b+.24*c);
-  x=1.005*a*f;y=.949*b-.131*seam**2;z=c*f*(.92-.039*seam);
-  y+=.116*max(0,-b)**5;
-  y+=.026*a+.025*a*c
- }else{
-  let k=part===1?1:-1,L=part===1?.70:.49,h=(b+1)/2,w=part===1?.216:.155;
-  x=.017+k*(h*L+.029*a);
-  y=.747+.23*h+.152*sin(h*2.65)+a*w*cos(h*1.6)-.127*(part-1)*h;
-  z=-.065+.072*sin(h*PI)+.064*c-.8*a*w-.054*abs(a)*sin(v)+.15*(part-1)*h
- }
- if(hue===1){
-  if(!part){x=a*.899*(1-.043*b);y=b*1.02;z=c*.894}
-  else{x*=.75;y+=.152}
- }else if(hue===2){
-  if(!part){
-   let crown=exp(-16*(a*a+(c-.32)**2))*max(0,b)
-   x=a*1.019;y=.939*b-.119*crown;z=c
+ const h=(1+b)/2
+ if(!part){
+  if(hue===0){
+   // A curved suture divides the two cheeks and deepens at the stem.
+   const seam=a+.144*c+.112*b+.053*sin(3.4*b+.35)*c
+   const crease=exp(-seam*seam*48)*(.087+.061*b*b)
+   const pit=exp(-13*(a*a+(c-.07)**2))*max(b,0)
+   const f=1+.099*b+.012*sin(3*u+.5)*sin(v)**2+.014*a-.015*sin(6*u)*sin(v)**3-crease
+   x=1.01*a*f+.04*b+.043*max(0,-b)**5
+   z=c*f*.964
+   y=.974*b-.231*pit+.013*a-.10*crease*max(0,b)+.016*sin(4*u)*sin(v)**3+.061*max(0,-b)**4-.109*max(0,-b)**26
+  }else if(hue===1){
+   let f=1-.094*b+.021*sin(3*u+.72)*sin(v)**2
+   x=.815*a*f+.136*b;y=1.044*b-.033*a-.054*max(0,b)**16;z=.856*c*f
+  }else{
+   let pole=-.215*a+.767*b+.604*c
+   let f=1+.019*sin(5*u+.5)*sin(v)**2-.124*exp(-29*(1-pole))+.019*a*b
+   x=1.012*a*f;y=.942*b*f;z=c*f
   }
+ }else if(hue===2){
+  // A flared five-lobed calyx around the recessed blossom end.
+  let k=.5+.5*cos(5*u+.45+.21*sin(3*u))
+  let r=.066+.105*h+.092*k*k*h**3+.013*sin(3*u+.8)*h
+  let d=.883+.093*sin(h*2.6)+.022*h+.049*k**3*h**4+.009*cos(8*u)
+  let X=r*cos(u),Y=r*sin(u)
+  x=1.012*(-.215*d+.942*X+.257*Y)
+  y=.942*(.767*d+.642*Y)
+  z=.604*d+.335*X-.723*Y
+  a=cos(u);c=sin(u)
+ }else if(part===1){
+  let radius=hue===0?.168:.144
+  let w=radius*(1-.42*h)*(.97+.027*sin(h*78))
+  let side=w*a,mid=sin(h*PI)
+  x=.016+.985*h-.09*side
+  y=.83+.132*h+.238*mid+side*(.88-.25*h)
+  z=.059+.184*h+.14*mid-.54*side-.067*abs(a)*mid+.013*c
+ }else{
+  // Short pedicel with a thicker collar and a flat cut end.
+  let r=(hue===1?.032:.039)*(1+.67*exp(-h*14)+.19*h)*min(1,sin(v)*6)
+  x=(hue===1?.119:.031)+r*sin(u)+.056*sin(PI*h)-h*(hue===1?.16:.087)
+  y=(hue===1?.946:.675)+h*(hue===1?.29:.286)+.012*sin(u)*h
+  z=.044+r*cos(u)+.098*h
+  a=sin(u);c=cos(u)
  }
  return [x,y*.935-z*.355,z*.935+y*.355,a,b,c]
 }
@@ -91,30 +114,36 @@ function surface(U,V,part){
  }
  return {pts,indices,part,U,V}
 }
-function bake(m,p,tx,ty,t,dt){
+function bake(m,p,tx,ty){
  const {U,V,part,pts,buffers}=m,[pos,uvw,nrm]=buffers
  if(!m.base){
   m.base=pts.map(([u,v])=>shape(u,v,part))
   for(let i=0;i<pts.length;i++){
    let a=m.base[i],b=.935*.935+.355*.355
    for(let k=0;k<3;k++)uvw[i*3+k]=a[k+3]
-   m.base[i]=[a[0],(a[1]*.935+a[2]*.355)/b,(a[2]*.935-a[1]*.355)/b,a[1],Math.max(0,a[5]+.125)]
+   m.base[i]=[a[0],(a[1]*.935+a[2]*.355)/b,(a[2]*.935-a[1]*.355)/b,a[1],Math.max(0,(part&&hue===2?.604:a[5])+.125)]
   }
  }
- let breath=1-.111*p+(reduceMotion.matches?0:.007*sin(t*2.1)),bounce=1+p*.095
+ let breath=1-.111*p,bounce=1+p*.095
  for(let i=0;i<m.base.length;i++){
   let a=m.base[i],x=a[0],y=a[1],z=a[2]
-  if(!part){
+  if(!part||hue===2){
    let d=p*exp(-7.9*((x-tx)**2+(a[3]-ty)**2))*a[4]
    x+=(x-tx)*d*.34;y+=(y-ty)*d*.3;z-=d*.46
   }
   x=x*bounce+p*.11*tx*(y+.83);z*=bounce;y=(y+.834)*breath-.834
   if(part){
-   let w=uvw[i*3+1]*.5+.5
-   x+=w*w*(rate*.011+p*.074)*(part===1?1:-1)
-   y-=w*(p*.072+rate*.015)
-   let wilt=clamp01((gel.free-.27)*1.78)
-   x*=1-wilt;y-=wilt*.55
+   let fold=gel.fold
+   if(hue===2){
+    x+=(-.218-x)*fold
+    y+=(.716-y)*fold
+    z+=(.602-z)*fold
+   }else{
+    let w=uvw[i*3+1]*.5+.5
+    x+=w*w*(rate*.006+p*.039)*(part===1?1:-1)
+    y-=w*(p*.03+rate*.008)
+    x*=1-fold;y+=(.67-y)*fold;z*=1-fold
+   }
   }
   pos[i*3]=x;pos[i*3+1]=y*.935-z*.355;pos[i*3+2]=z*.935+y*.355
  }
@@ -145,9 +174,9 @@ void main(){
 }`,fs=`precision highp float;
 varying vec3 pt,local,norm;
 
-uniform sampler2D pulp;
+uniform sampler2D pulp,noiseMap;
 uniform float openness;
-uniform float layer,tm,press,hue;
+uniform float layer,press,hue;
 float sat(float x){return min(1.,max(0.,x));}
 float sm(float a,float b,float x){float u=sat((x-a)/(b-a));return u*u*(3.-2.*u);}
 float sq(float x){return x*x;}
@@ -167,99 +196,137 @@ vec3 backdrop(float x,float y,float p){
  float fleck=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5;
  vec3 maple=vec3(1.,.869,.736)*(light+grain+fleck*.027);
  float shade=.043*g((y+.57*x-2.)*2.)+.033*g((y-.41*x+1.91)*3.);
- vec2 radii=hue<.5?vec2(1.,.84):hue<1.5?vec2(.88,.97):vec2(1.,.93);
- float d=length((vec2(x,y)+vec2(-.11,hue<.5?.177:.12))/radii/vec2(1.+p*.08,1.-p*.066));
- float ao=.225*sm(1.23,.85,d)+.29*sm(1.03,.81,d)+.12*g((d-.92)*13.);
- float glow=g((d-1.004)*17.)*sm(-.2,.9,x-y)*.21;
- return maple*(1.-shade)+(1.-openness)*(glow*(hue<.5?vec3(.82,.26,.06):hue<1.5?vec3(.42,.55,.12):vec3(.21,.22,.65))-vec3(.78,.8,.73)*ao);
+ vec2 radii=hue<.5?vec2(1.01,.92):hue<1.5?vec2(.82,1.01):vec2(1.,.94);
+ vec2 q=vec2(x-.102,y+.156)-vec2(hue>.5&&hue<1.5?.13*y:.02*y,0.);
+ float d=length(q/radii/vec2(1.+p*.08,1.-p*.066));
+ float ao=.25*sm(1.39,.64,d)+.177*sm(1.07,.88,d)+.163*g((d-.836)*6.8);
+ float castShadow=sm(1.68,.67,length((q+vec2(-.16,.11))/radii));
+ return maple*(1.-shade)*(1.-(1.-openness)*(vec3(.83,1.,1.05)*ao+vec3(.105,.145,.152)*castShadow));
 }
-vec3 shade(float x,float y,float z,float u,float v,float w,float a,float b,float c,float part,float tm,float split,float edge,float chip,float mood){
- float d=max(.0001,sqrt(a*a+b*b+c*c));a/=d;b/=d;c/=d;
- if(c<0.){a=-a;b=-b;c=-c;}
- float rim=max(0.,1.-c);
- float rx=2.*a*c;
- float ry=2.*b*c;
- float rz=2.*c*c-1.;
- float diffuse=sat(-.57*a+.75*b+.32*c);
- float X=rx*.78+.58*rz+.08+.09*ry+.016*sin(tm*.7);
- float Y=ry*.87-.49*rz-.188-.056*rx;
- float panes=sm(.352,.306,abs(X))*sm(.293,.251,abs(Y))*sm(.016,.075,abs(frac(X*4.32+.5)-.5))*sm(.025,.088,abs(frac(Y*5.42)-.5))*sm(-.12,.12,rz);
- panes*=sm(.18,-.18,x)+.08;
- float skylight=g(X*2.79)*g(Y*3.41)*sm(-.28,.27,rz);
- float ribbon=g((rx+.05*ry-.905)*18.)*sm(.19,.46,ry)*sm(.74,.36,ry)*sm(-.55,-.1,rz);
- float gl=panes*(.426+.22*Y+.068*sin(19.*X)*sin(17.*Y))+.194*skylight+ribbon*.8;
- float spec=gl+.17*g((rx-.712)*19.)*g((ry-.595)*9.)*sm(.09,.35,rz)+.34*g((rz+.41)*21.)*sm(.06,.72,ry)+.09*g((rx+.86)*24.)*sm(-.51,.32,ry)+.18*g((ry+.72)*19.)*sm(-.46,.14,rx)*sm(.76,.5,rz);
- float r=0.,j=0.,k=0.;
- if(part>.5){
-  float vein=sm(.045,.009,abs(u))+.19*sm(.13,.03,abs(frac(v*4.2-abs(u)*2.31)-.5));
-  float f=.45*diffuse+.264*(1.-abs(u))+.278*vein+.111*v;
-  r=.17+f*.52;j=.34+.464*f;k=.12+f*.13;
-  spec*=.23;
- }else{
-  a+=edge*.024;
-  float ii=x-a*(1.35+.28*z)+.16*b;
-  float jj=y-b*(1.12+.51*c)+.33*sin(4.*a+2.*b);
-  float band=sin(jj*4.+ii*2.4+1.14*sin(4.*jj)+.4*sin(5.*ii));
-  float bend=wood(ii*.43,jj*.42)*.088+.045*band;
-  float fres=pow(rim,2.4);
-  float caustic=.36*g((b+.72+.108*sin(5.*a))*13.)+.19*g((rz+.31+.133*sin(5.*ry))*11.)+.135*g((ry+.62+.14*cos(12.*rx))*12.);
-  float edgeLight=sm(.63,.98,rim);
-  float warm=sm(-.33,.99,v+.114*u)+.27*sm(.22,.87,-b);
-  float under=sm(-.46,-.96,y);
-  float veil=sm(-.47,.51,ry+.32*rz);
-  float thick=(.60+.267*diffuse+.092*veil+bend-.25*under-.173*rim);
-  float shadeLeaf=g(x*3.7)*g((y-.677)*11.)*.155;
-  float pastel=warm*.319+.13*diffuse+.049*veil;
-  r=thick+.208+caustic*.87+.035*warm-shadeLeaf;
-  j=thick*.164+pastel+caustic*.8-.146*under-shadeLeaf+bend*.68;
-  k=thick*.285+pastel*.63+.026+caustic*.49+bend*.39-shadeLeaf;
-  float halo=.074*rim+.06*g((rz+.19)*8.);
-  r+=halo*sin(rx*5.+ry*3.);
-  j+=halo*sin(rx*5.+ry*3.+2.1);
-  k+=halo*sin(rx*5.+ry*3.+4.2)+fres*.23;
-
-  spec*=1.-edge*.67;
-  float occlude=1.-edge*.56;
-  r=r*occlude+.78*chip;j=j*occlude+.82*chip;k=k*occlude+.72*chip;
-  float gloss=sm(-.36,-.13,ry)*.092+fres*.43;
-  r=mix(r,.97,gloss);j=mix(j,.807,gloss);k=mix(k,.855,gloss);
-  r+=edgeLight*.13;j+=edgeLight*.13;k+=edgeLight*.15;
-  float speckle=fract(sin(dot(floor(vec2(u,v)*274.),vec2(18.5,31.4)))*151.37)-.5;
-  float bloom=.135+.122*warm+.053*sin(9.*u+5.*v)+.029*speckle;
-  r=mix(r,1.,bloom)+speckle*.031;
-  j=mix(j,.705,bloom)+speckle*.035;
-  k=mix(k,.532,bloom)+speckle*.037;
-  float bx=u*12.+3.3;
-  float by=v*12.+.72;
-  float id=floor(bx)+floor(by)*23.;
-  float px=(frac(bx)-.24-.53*hash(id))*1.03;
-  float py=frac(by)-.24-.53*hash(id+1.);
-  float radius=.014+.145*pow(hash(id+34.),4.);
-  float lens=sqrt(px*px+py*py)/radius;
-  float bubble=sm(.51,.89,hash(id*1.71))*sm(.2,.73,w);
-  float dotlight=(g(3.4*(lens-.82))*(-.101+.239*(py-px)/radius)+g(4.9*(lens-.75))*sm(.1,.73,(py-px)/radius)*.32)*bubble;
-  r+=dotlight;j+=dotlight;k+=dotlight;
-  float faceX=u+.087*w;
-  float faceY=v-.192*w+.058*u;
-  float eyeX=abs(faceX)-.247;
-  float eyeY=faceY-.039;
-  float eye=sqrt(sq(eyeX/.058)+sq(eyeY/(.084-.067*mood)));
-  float blush=g((abs(faceX)-.347)*10.7)*g((faceY+.079)*19.);
-  float mouth=sm(.014,.006,abs(faceY+.043-4.72*faceX*faceX))*sm(.086,.066,abs(faceX));
-  mouth=mix(mouth,sm(.044,.034,sqrt(sq(faceX)+sq(faceY+.031))),mood);
-  float pearl=g((eyeX+.023)*66.)*g((eyeY-.036)*56.)+.54*g((eyeX-.021)*102.)*g((eyeY+.034)*83.);
-  float black=max(mouth,sm(1.03,.934,eye))*sm(.38,.57,w);
-  r=mix(r,1.,blush*.81);j=mix(j,.36,blush*.72);k=mix(k,.28,blush*.72);
-  r=mix(r,.166+.17*sm(.44,1.,eye)+pearl,black);j=mix(j,.063+.068*min(1.,eye*eye)+pearl,black);k=mix(k,.086+.061*min(1.,eye*eye)+pearl,black);
-  spec*=1.-.88*black;
+vec4 tile(vec2 uv){return texture2D(noiseMap,(uv+.5)/512.);}
+float noiseAt(vec2 p){
+ vec2 t=fract(p);
+ return tile(floor(p)+t*t*(3.-2.*t)).r;
+}
+float cloud(vec2 p){
+ return .49*noiseAt(p)+.24*noiseAt(p*2.17)+.16*noiseAt(p*5.42)+.11*noiseAt(p*12.65);
+}
+float pores(vec2 p,float radius){
+ vec4 seed=tile(floor(p));
+ float r=length(fract(p)-.21-.58*seed.xy);
+ return sm(radius,radius*.32,r)*sm(.45,.97,seed.z);
+}
+vec3 shade(vec3 N,vec3 l){
+ if(N.z<0.)N=-N;
+ vec3 L=normalize(vec3(-.56,.738,.665));
+ vec3 H=normalize(L+vec3(0.,0.,1.));
+ float nl=dot(N,L),lit=max(0.,nl),spec=max(0.,dot(H,N));
+ float rim=sq(1.-N.z);
+ float u=l.x,v=l.y,w=l.z;
+ vec2 uv=vec2(u,.935*v-.355*w)/sqrt(max(.25,.51+.49*(.355*v+.935*w)));
+ vec3 detail=tile(uv*341.).rgb-.5;
+ float fleck=tile(uv*172.).a-.5;
+ float clouds=cloud(uv*5.8)-.5,grain=cloud(uv*41.)-.5;
+ float diffuse=.712+.351*nl+.066*N.z;
+ if(layer<2.5){
+  float h=v*.5+.5;
+  if(hue>1.5){
+   float a=atan(w,u);
+   float rays=sin(27.*a+h*3.)*.04+sin(13.*a)*.04;
+   vec3 c=mix(vec3(.055,.026,.034),vec3(.241,.27,.421),sm(.13,.8,h));
+   c=mix(c,vec3(.134,.079,.109),.76*sm(.8,.98,h));
+   return c*(.52+lit*.7)+.053*detail+.34*rays+.14*pow(spec,14.)+.062*rim;
+  }
+  if(layer>1.5){
+   vec2 st=vec2(atan(w,u)*6.,v*3.);
+   float grooves=cloud(st)+.37*noiseAt(st*vec2(2.,.27));
+   vec3 c=hue<.5?vec3(.355,.195,.078):vec3(.455,.456,.137);
+   c=mix(c,vec3(.77,.595,.318),sm(.963,.987,h));
+   return (c*(.6+grooves*.58)+.069*grain+.044*detail)*(.59+.57*lit)*sm(.015,.34,h);
+  }
+  float blade=abs(u),branch=fract(h*12.-.67*blade+.175*sq(u)+.063*grain);
+  float vein=g((branch-.5)*16.)*(1.-blade);
+  vec3 c=mix(vec3(.062,.21,.044),vec3(.376,.52,.098),.47+.33*u+.253*h+clouds);
+  c+=vec3(.128,.12,.049)*vein+.18*grain+.038*detail;
+  c=mix(c,vec3(.648,.708,.242),.76*g(u*38.));
+  return c*(.49+.59*lit)*sm(.025,.21,h)+.149*pow(spec,17.);
  }
- return vec3(mix(r,1.,sat(spec)),mix(j,1.,sat(spec)),mix(k,1.,sat(spec)));
+ if(hue<.5){
+  float seam=u+.144*w+.112*v+.053*sin(3.4*v+.35)*w;
+  float crease=g(seam*26.)+.49*g(seam*9.);
+  float pit=g(u*4.1)*g((w-.07)*4.)*sm(.57,.95,v);
+  float streak=cloud(vec2(uv.x*46.+2.7*sin(v*4.+u*6.),v*6.))-.5;
+  float blush=.387+.34*u+.345*v+.14*sin(4.*u-2.*v)+.14*sin(u*6.+v*3.)+.464*clouds+.27*grain+.176*streak-.076*crease;
+  vec3 skin=mix(vec3(1.,.876,.642),vec3(1.,.585,.39),sm(.03,.51,blush));
+  skin=mix(skin,vec3(.964,.225,.192),sm(.35,.767,blush));
+  skin=mix(skin,vec3(.742,.084,.099),sm(.7,1.17,blush));
+  float spots=pores(uv*52.,.223)+.43*pores(uv*96.,.282);
+  skin=mix(skin,vec3(1.,.854,.587),spots*.48);
+  skin*=vec3(diffuse+.061,diffuse,diffuse-.042);
+  skin*=1.-.176*crease-.36*pit;
+  skin*=1.-.116*g((seam+.059)*13.)*sm(-.92,.52,v);
+  skin+=vec3(.12,.081,.066)*g((seam-.125)*9.)*sm(-.78,.12,v);
+  skin*=1.-.26*g((u-.447)*3.5)*g((v-.862+.09*u)*9.);
+  skin+=grain*.088+fleck*.071+detail.r*.056;
+  float fuzz=(.324+.15*fleck)*rim+.078*pow(spec,8.)+.068+.143*detail.b;
+  skin=mix(skin,vec3(1.,.891,.78),sat(fuzz));
+  return skin+.13*rim*lit+.069*g((seam-.05)*24.);
+ }
+ if(hue<1.5){
+  float bloom=clouds+.4*grain;
+  float transmission=g((u-.568)*2.63)*g((v+.533)*2.97);
+  float stem=g((u-.01)*4.9)*g((w-.029)*4.7)*sm(.59,1.,v);
+  float chlorophyll=sat(.62+.46*v-.27*u+.49*bloom+.08*fleck);
+  vec3 skin=mix(vec3(.871,.84,.248),vec3(.408,.61,.106),chlorophyll);
+  skin*=.781+.279*nl+.099*N.z;
+  skin+=vec3(.18,.154,.037)*g((N.z-.42)*3.1)*(.48-.4*nl);
+  skin+=vec3(.056,.082,.049)*g((v-.05)*1.49)*g((u-.32)*1.98);
+  skin+=vec3(.21,.165,.06)*transmission;
+  skin*=1.-.29*stem-.13*rim;
+  float veins=g((cloud(uv*8.+.25*bloom)-.53)*53.);
+  skin+=vec3(.092,.079,.035)*veins*(.4-bloom);
+  skin+=.052*grain+.037*fleck+.021*detail.x;
+  skin-=vec3(.198,.181,.067)*pores(uv*24.,.148);
+  skin+=.147*pores(uv*47.,.192);
+  float shine=pow(spec,19.)*.251+.784*pow(spec,240.)+.112*rim;
+  vec3 R=reflect(vec3(0.,0.,-1.),N);
+  shine+=.24*g((R.x+.75+.03*grain)*24.)*g((R.y-.3)*5.)*sm(.05,.42,R.z);
+  shine+=.22*g((R.x-.76)*13.)*g((R.y-.27)*4.)*sm(.0,.37,R.z);
+  vec2 p=uv*5.1;
+  vec4 seed=tile(floor(p)+11.);
+  vec2 q=(fract(p)-.25-.5*seed.xy)/(.042+.181*seed.z*seed.z);
+  float r=length(q);
+  if(r<1.15&&seed.w>.726&&N.z>.32){
+   float z=sqrt(max(0.,1.-r*r));
+   vec3 drop=skin*(.83+.14*z-.25*dot(q,vec2(-.63,.728)))+.077;
+   drop+=.724*g(length(q-vec2(-.36,.51))*5.)+.24*g((r-.85)*12.)*sm(-.1,.63,q.x-q.y);
+   skin=mix(skin,drop,sm(1.04,.83,r));
+   skin*=1.-.267*g((r-.964)*10.);
+  }
+  return mix(skin,vec3(1.,.998,.942),shine)+vec3(.06,.078,.105)*sm(.22,.91,lit);
+ }
+ float pole=dot(l,vec3(-.215,.767,.604));
+ float r=sqrt(max(.0,2.-2.*pole));
+ float rubbed=cloud(uv*2.2+vec2(13.,3.))-.5;
+ float bloom=sm(.09,.88,.618+.39*clouds+.31*grain+.077*fleck+.139*sin(4.8*u+v*3.)+rubbed*.54);
+ bloom*=1.-.71*g((u+.424+.22*v)*4.)*g((v+.26+.26*clouds)*5.);
+ bloom*=1.-.54*g((u-.58+.36*v)*9.)*g((v-.16+.19*clouds)*4.);
+ vec3 skin=mix(vec3(.081,.078,.143),vec3(.332,.402,.54),bloom);
+ skin*=.764+.428*nl+.052*N.z;
+ skin+=vec3(.138,.162,.202)*pow(spec,12.)+.125*rim+.035*pow(spec,73.);
+ skin+=.069*grain+.041*fleck+.044*detail.r+.087*pores(uv*68.,.17);
+ skin*=1.-.64*sm(.31,.147,r+.039*grain);
+ skin=mix(skin,vec3(.108,.054,.039)+.085*detail+.114*g((r-.028)*91.),sm(.137,.095,r));
+ return skin;
 }
-
 
 float fillAt(vec2 v){return texture2D(pulp,v).r;}
 vec3 inside(vec2 p){
- vec2 uv=p/4.2+.5;
+ float contained=1.-sm(.01,.51,openness);
+ vec2 pulpPoint=p;
+ pulpPoint.y+=(.022+press*.112)*contained;
+ pulpPoint*=1.+vec2(.049,.133)*contained;
+ vec2 uv=pulpPoint/4.2+.5;
  vec3 desk=backdrop(p.x,p.y,press);
  if(openness<.00001||max(abs(p.x),abs(p.y))>2.06)return desk;
  vec4 m=texture2D(pulp,uv);
@@ -281,11 +348,11 @@ vec3 inside(vec2 p){
  float thickness=smoothstep(.16,.81,h);
  float bands=m.g+.021*sin(41.*m.g+13.*h)+.01*sin(97.*m.g+28.*h);
  float w=smoothstep(.29,.78,bands);
- vec3 gold=vec3(1.,.665,.337);
- vec3 peach=vec3(.934,.207,.194);
+ vec3 gold=vec3(1.,.762,.443);
+ vec3 peach=vec3(.974,.36,.241);
  vec3 cream=vec3(1.,.95,.83);
- if(hue>.5){peach=vec3(.036,.42,.39);gold=vec3(.64,.88,.23);cream=vec3(.98,1.,.76);}
- if(hue>1.5){peach=vec3(.32,.157,.668);gold=vec3(.4,.78,.98);cream=vec3(1.,.845,.985);}
+ if(hue>.5){peach=vec3(.529,.642,.192);gold=vec3(.862,.919,.492);cream=vec3(.98,1.,.76);}
+ if(hue>1.5){peach=vec3(.224,.048,.234);gold=vec3(.586,.218,.334);cream=vec3(.936,.769,.665);}
  vec3 c=mix(peach,gold,w);
  float fold=smoothstep(.47,.91,bands+.075*sin(22.*bands+h*7.));
  c=mix(c,cream,fold*.66+.15*(1.-thickness));
@@ -318,36 +385,24 @@ void main(){
  if(layer>3.5){gl_FragColor=vec4(.15,.036,.017,local.z*sm(1.,.0,length(local.xy)));return;}
  if(layer<.5)discard;
 
- if(layer>2.5&&pt.z<-.02&&openness>.001)discard;
+ if(layer>2.5&&pt.z<-.02&&(openness>.001||local.z> -1.5))discard;
  if(layer>2.5&&local.z< -2.5&&openness<.0001)discard;
  vec3 rgb;
  if(layer>2.5&&local.z< -1.5){
   vec3 n=normalize(norm+vec3(.0001));
   float lit=abs(dot(n,vec3(-.46,.78,.43)));
-  rgb=mix(vec3(.631,.027,.098),vec3(1.,.527,.46),lit);
-  rgb+=vec3(.12,.08,.095)*(local.x-.3);
-  rgb+=.61*pow(abs(dot(n,normalize(vec3(-.36,.31,.88)))),25.);
-  if(local.y>1.5)rgb=mix(rgb,vec3(1.,.54,.426),.57);else if(local.y>.5||local.z< -2.5)rgb=mix(rgb,vec3(1.,.82,.646)*(.54+.44*lit),.82);
+  vec3 skin=hue<.5?vec3(.94,.29,.187):hue<1.5?vec3(.63,.785,.16):vec3(.175,.216,.365);
+  vec3 flesh=hue<.5?vec3(1.,.842,.597):hue<1.5?vec3(.952,.966,.645):vec3(.65,.563,.706);
+  rgb=mix(skin,flesh,local.z< -2.5||local.y>.5?.87:.3*local.x)*(.49+.58*lit);
+  rgb+=.19*pow(abs(dot(n,normalize(vec3(-.36,.31,.88)))),25.);
  }else{
-  float core=layer<.5?1.:0.;
-  rgb=shade(pt.x,pt.y,pt.z,local.x,local.y,local.z,norm.x,norm.y,norm.z,layer>2.5?0.:layer,tm,core,0.,0.,sm(.23,.91,press));
- }
- if((layer<.5||layer>2.5)&&hue>.5){rgb=hue<1.5?vec3(.48*rgb.g+.47*rgb.r,rgb.r*.86+.13*rgb.b,.38*rgb.b+.51*rgb.g):
-      vec3(.54*rgb.b+.37*rgb.g,.88*rgb.g+.079*rgb.r,.73*rgb.r+.32*rgb.b);
-  if(hue>1.5&&local.y>.57&&local.z>-.1){
-   vec2 q=vec2(local.x+.04,local.z-.45);
-   float a=atan(q.y,q.x),r=length(q);
-   float ridge=.156+.047*cos(5.*a+.47)+.014*cos(10.*a+.94);
-   float rim=sm(.018,.002,abs(r-ridge));
-   rgb=mix(rgb,vec3(.151,.13,.335)+.1*cos(a+1.),.82*sm(ridge+.01,ridge-.02,r));
-   rgb+=rim*vec3(.21,.19,.24)+.14*g((r-.086)*45.);
-  }
+  rgb=shade(normalize(norm+vec3(.00001)),local);
  }
  gl_FragColor=vec4(rgb,1.);
 }`;
-let p=0,t=0,targetX=0,targetY=0,touchX=0,touchY=0,rate=0,hue=0,unit=1,dirty=true;
+let p=0,targetX=0,targetY=0,touchX=0,touchY=0,rate=0,hue=0,unit=1,dirty=true;
 const zoom=new Float32Array(2),reduceMotion=matchMedia("(prefers-reduced-motion: reduce)");
-const meshes=[{part:-1,indices:[0,1,2,2,1,3],pts:[[-1,-1,0],[1,-1,0],[-1,1,0],[1,1,0]]},surface(104,72,0),surface(36,22,1),surface(36,22,2)]
+const meshes=[{part:-1,indices:[0,1,2,2,1,3],pts:[[-1,-1,0],[1,-1,0],[-1,1,0],[1,1,0]]},surface(144,96,0),surface(80,40,1),surface(32,28,2)]
 for(let m of meshes){
  m.buffers=Array.from({length:3},()=>new Float32Array(m.pts.length*3))
  if(m.part<0)m.buffers[0].set(m.pts.flat())
@@ -442,18 +497,18 @@ let viscosity=.64
 const T=THREE, R=320, span=4.2, pixels=new Uint8Array(R*R*4), field=new Float32Array(R*R), pigment=new Float32Array(R*R)
 const liquid=new T.DataTexture(pixels,R,R,T.RGBAFormat)
 liquid.minFilter=liquid.magFilter=T.LinearFilter
-const gel={naked:false,free:0,grab:false,energy:0,nextSound:0}
+const gel={naked:false,free:0,fold:0,grab:false,energy:0,nextSound:0}
 const particles=[],bonds=[],fingers=new Map(),heads=new Int16Array(64*64),links=new Int16Array(25*23)
 const clamp01=x=>max(0,min(1,x))
 function initGel(){
  fingers.clear();particles.length=0;bonds.length=0
- Object.assign(gel,{naked:false,free:0,grab:false,energy:0,nextSound:0})
+ Object.assign(gel,{naked:false,free:0,fold:0,grab:false,energy:0,nextSound:0})
  let s=3919
  const rand=()=>{s=s*16807%2147483647;return s/2147483647}
  for(let j=-11;j<=11;j++)for(let i=-12;i<=12;i++){
   const y=j*.078-.041+(rand()-.5)*.023,x=(i+.5*(j&1))*.09+(rand()-.5)*.026
-  let rad=hue===0?(x/(.897-.11*y))**2+((y+.033)/.742)**2:
-      hue===1?(x/.77)**2+(y/.87)**2:(x/.91)**2+(y/.826)**2
+  let rad=hue===0?(x/(.885+.072*y))**2+((y+.024)/.799)**2:
+      hue===1?((x-.13*y)/.707)**2+(y/.887)**2:(x/.91)**2+(y/.826)**2
   if(rad>1)continue
   let ink=.45+.21*sin(7*y+5.8*x+2.2*sin(4*x-3.9*y))+.135*sin(x*17-22*y)+.21*rand()
   const q={x,y,ox:x,oy:y,rx:x,ry:y,vx:0,vy:0,ink,bead:rand()<.17?.019+rand()**1.6*.048:0,type:rand(),weight:.84+.26*(1-rad),dye:0}
@@ -463,6 +518,8 @@ function initGel(){
   }
   particles.push(q)
  }
+ const crown=hue===2?[-.215,.767,.604]:[0,1,0]
+ gel.stem=panels.reduce((a,b)=>dot(a.n,crown)>dot(b.n,crown)?a:b)
  for(let c of panels){
   let [x,y]=shape(...core.pts[c.ref.k/3],0)
   c.anchor=particles.reduce((a,b)=>(a.x-x)**2+(a.y-y)**2<(b.x-x)**2+(b.y-y)**2?a:b)
@@ -490,6 +547,7 @@ function startKnead(id,x,y){
 function stepPulp(dt){
  let open=clamp01((total-remaining)/132)
  gel.free+=(open-gel.free)*(1-exp(-6*dt))
+ if(gel.stem.state>=2||gel.free>.48)gel.fold=min(1,gel.fold+dt*4.7)
 
  if(!open&&!gel.naked)return
  const free=gel.free
@@ -734,7 +792,15 @@ const keys=['position','original','normal']
 function buildThree(T){
  let renderer=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:false})
  let scene=new T.Scene(),camera=new T.Camera()
- let uni={pulp:{value:liquid},openness:{value:0},zoom:{value:zoom},press:{value:0},tm:{value:0},hue:{value:0}}
+ // One repeatable noise tile supplies fine skin details at multiple scales.
+ const grain=new Uint8Array(512*512*4)
+ let seed=4567
+ for(let i=0;i<grain.length;i++){seed=seed*16807%2147483647;grain[i]=seed>>>23}
+ const map=new T.DataTexture(grain,512,512,T.RGBAFormat)
+ map.wrapS=map.wrapT=T.RepeatWrapping
+ map.minFilter=map.magFilter=T.LinearFilter
+ map.needsUpdate=true
+ let uni={noiseMap:{value:map},pulp:{value:liquid},openness:{value:0},zoom:{value:zoom},press:{value:0},hue:{value:0}}
  for(let m of meshes){
   if(m.part===0)continue;
   let geom=new T.BufferGeometry()
@@ -745,10 +811,10 @@ function buildThree(T){
  }
  return {resize:(w,h)=>renderer.setSize(w,h,false),render(){
   for(let m of meshes)if(m.part>0){
-   m.mesh.visible=m.part<3?gel.free<.84&&hue!==2&&(hue===0||m.part===1):!gel.naked
+   m.mesh.visible=m.part<3?!gel.naked&&gel.fold<1&&(hue===0||m.part===(hue===1?2:1)):!gel.naked
    if(m.mesh.visible)for(let k of keys)m.geom.attributes[k].needsUpdate=true
   }
-  uni.openness.value=gel.free;uni.press.value=p;uni.tm.value=t;uni.hue.value=hue;
+  uni.openness.value=gel.free;uni.press.value=p;uni.hue.value=hue;
   renderer.render(scene,camera)
  }}
 }
@@ -763,7 +829,7 @@ function resize(){
 }
 addEventListener('resize',resize);resize()
 
-let ac,muted=false,noise,held=null,hold=0,elapsed=0,spent=false
+let ac,muted=false,noise,held=null,hold=0,spent=false
 function unlock(){
  try{
   ac??=new (window.AudioContext||window.webkitAudioContext)()
@@ -888,7 +954,7 @@ function updateShell(dt){
  impact*=exp(-dt*17)
 }
 function paint(dt){
- if(!gel.naked&&remaining)for(let m of meshes)if(m.part>=0&&m.part<3)bake(m,p*(1-.7*gel.free)+impact*.046,touchX,touchY,t,dt)
+ if(!gel.naked&&remaining)for(let m of meshes)if(m.part===0||m.part>0&&m.part<3&&gel.fold<1)bake(m,p*(1-.7*gel.free)+impact*.046,touchX,touchY)
  if(!gel.naked)updateShell(dt)
  if(remaining<total){
   if(!gel.free)gel.free=.0011
@@ -898,10 +964,9 @@ function paint(dt){
 }
 let last=0,travel=0,lastX=0,lastY=0,carry=0
 function frame(ms){
- let dt=last?min(.066,(ms-last)/1000):1/60;last=ms;elapsed+=dt
- let motion=held!==null||gel.energy>.014||abs(rate)+abs(p)>.0001||panels.some(c=>c.state===2||c.state===1&&(!c.stuck||c.age<.2))
- if(dirty||motion||(!reduceMotion.matches&&!spent&&elapsed>.066)){
-  t=ms/1000;elapsed=0
+ let dt=last?min(.066,(ms-last)/1000):1/60;last=ms
+ let motion=(gel.fold>0&&gel.fold<1)||held!==null||gel.energy>.014||abs(rate)+abs(p)>.0001||panels.some(c=>c.state===2||c.state===1&&(!c.stuck||c.age<.2))
+ if(dirty||motion){
   // Fixed steps keep the elastic response consistent on high refresh screens.
   carry+=dt
   while(carry>=1/120){drive(1/120);stepPulp(1/120);carry-=1/120}
