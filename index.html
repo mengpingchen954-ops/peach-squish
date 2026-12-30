@@ -1,0 +1,968 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>桃气捏捏 · 果冻小铺</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+body{margin:0;background:#f4d9b9;color:#523421;font:14px system-ui,"Microsoft YaHei",sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+header,footer{position:fixed;left:50%;transform:translateX(-50%);display:flex;align-items:center;pointer-events:none}
+header{top:max(5%,env(safe-area-inset-top));justify-content:space-between;width:min(89%,670px)}
+h1{font:900 clamp(23px,5.7vw,32px)/1.35 "Songti SC",SimSun,serif;letter-spacing:3px;text-align:center;margin:0}
+h1 small{display:flex;align-items:center;justify-content:center;gap:8px;font:600 10px system-ui;letter-spacing:3px;color:#85513a;margin-bottom:5px}
+small:before,small:after{content:"";width:22px;height:1px;background:#99573375}
+footer{bottom:max(4.5%,env(safe-area-inset-bottom));flex-direction:column;gap:13px;width:min(98%,620px)}
+button,label{pointer-events:auto;cursor:pointer;display:inline-flex;justify-content:center;align-items:center}
+button{font:600 14px system-ui;letter-spacing:1px;gap:7px;min-height:46px;min-width:46px;padding:0 15px;color:#274b3e;border-radius:30px;border:1px solid #fffdf4;background:#fffdf1;box-shadow:0 3px 0 #dabb99,0 5px 9px #682d1826;transition:transform .18s,background .18s}
+header button{width:55px;height:55px;flex-direction:column;font-size:11px;padding:0;gap:2px}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+button:active{transform:translateY(2px) scale(.96);box-shadow:0 1px 0 #c5a282}
+button[aria-pressed=true]{color:#fffef4;background:#225847;border-color:#33745e;box-shadow:0 3px 0 #123a30,0 5px 10px #4c482c29}
+button:focus-visible,input:focus-visible{outline:3px solid #8c4127;outline-offset:4px}
+#sound[aria-pressed=true] .waves,#sound[aria-pressed=false] .mute{display:none}
+.controls{display:flex;gap:10px}
+#soft{position:fixed;top:max(16%,110px);left:50%;transform:translateX(-50%);background:none;border:0;box-shadow:none;min-height:42px;font-size:13px;color:#513b29}
+#soft:before{content:"";width:32px;height:19px;border-radius:20px;background:radial-gradient(circle at 10px 50%,ivory 6px,transparent 7px),#ad8c70}
+#soft[aria-pressed=true]:before{background:radial-gradient(circle at 22px 50%,ivory 6px,transparent 7px),#225847}
+output{letter-spacing:1px;font-weight:500;text-align:center}
+label{gap:11px;font-size:13px;min-height:32px}
+#visc{accent-color:#225847;margin:0;cursor:grab;width:138px;height:26px;touch-action:none}
+#level{min-width:24px;font-variant-numeric:tabular-nums}
+i{position:relative;width:21px;height:20px;border-radius:50%;background:radial-gradient(circle at 30% 23%,#ffeed5,#ffa497 36%,#f66563 67%,#a84139);box-shadow:inset -1px -2px 2px #a73d3930,0 1px 2px #81341533}
+i:before{content:"";position:absolute;top:-3px;left:10px;width:10px;height:6px;border-radius:100% 0;background:#6a9a41;transform:rotate(-9deg)}
+button:nth-child(2) i{background:radial-gradient(circle at 29% 26%,#f0ffc4,#c2de66 33%,#7bb536 64%,#447734)}
+button:nth-child(3) i{background:radial-gradient(circle at 28% 24%,#d0ceff,#8687d2 35%,#484598 62%,#373578)}
+button:nth-child(3) i:before{background:#414283;top:2px;left:9px;width:8px;height:8px;clip-path:polygon(0 24%,39% 27%,50% 0,65% 27%,100% 18%,78% 55%,90% 99%,45% 75%,8% 100%,23% 55%)}
+@media(max-width:390px){.controls{gap:6px}.controls button{padding:0 10px}}
+@media(max-height:720px){header{top:3%}footer{gap:8px;bottom:2.5%}#soft{top:13%}}
+@media(max-height:600px){header{top:2%;width:95%}footer{bottom:1%;gap:4px}h1{font-size:19px}h1 small,output{display:none}#soft{top:7.5%}header button{width:46px;height:46px}}
+@media(max-height:430px) and (orientation:landscape){#soft{top:14%;left:14%}footer{flex-direction:row;justify-content:center;gap:24px}#visc{width:84px}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+<canvas id="fruit" tabindex="0" aria-label="按住揉捏，拖动拉丝。键盘可用空格和方向键。"></canvas>
+<header>
+<button id="sound" aria-label="静音" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path class="waves" d="M16 8q4 4 0 8m3-11q6 7 0 14"/><path class="mute" d="m16 9 6 6m0-6-6 6"/></svg><span>音效</span></button>
+<h1><small>果冻小铺</small>桃气捏捏</h1>
+<button id="reset"><svg viewBox="0 0 24 24"><path d="M4 10a8.3 8.3 0 1 1 .8 6M4 4v6h6"/></svg>重捏</button>
+</header>
+<button id="soft" aria-pressed="false">只捏软芯</button>
+<footer>
+<output>轻按凹陷 · 按住划开脆壳</output>
+<div class="controls"><button aria-pressed="true"><i></i>蜜桃</button><button><i></i>青提</button><button><i></i>蓝莓</button></div>
+<label for="visc">黏度 <input id="visc" type="range" min="0" max="100" value="64" step="1"><span id="level">64</span></label>
+</footer>
+<script src="./three.min.js"></script>
+<script>
+'use strict';
+const cv=document.querySelector('#fruit'),statusEl=document.querySelector('output');
+const {sqrt,sin,cos,abs,max,min,exp,floor,pow,PI}=Math;
+function shape(u,v,part){
+ let a=sin(u)*sin(v),b=cos(v),c=cos(u)*sin(v),x,y,z;
+ if(part===0){
+  let f=1-.138*b+.019*cos(u*5+.3)*sin(v)**4+.014*sin(3*u+b)*sin(v)**2;
+  let seam=exp(-(((a+.045*c-.055*b)/.213)**2))*max(0,b+.24*c);
+  x=1.005*a*f;y=.949*b-.131*seam**2;z=c*f*(.92-.039*seam);
+  y+=.116*max(0,-b)**5;
+  y+=.026*a+.025*a*c
+ }else{
+  let k=part===1?1:-1,L=part===1?.70:.49,h=(b+1)/2,w=part===1?.216:.155;
+  x=.017+k*(h*L+.029*a);
+  y=.747+.23*h+.152*sin(h*2.65)+a*w*cos(h*1.6)-.127*(part-1)*h;
+  z=-.065+.072*sin(h*PI)+.064*c-.8*a*w-.054*abs(a)*sin(v)+.15*(part-1)*h
+ }
+ if(hue===1){
+  if(!part){x=a*.899*(1-.043*b);y=b*1.02;z=c*.894}
+  else{x*=.75;y+=.152}
+ }else if(hue===2){
+  if(!part){
+   let crown=exp(-16*(a*a+(c-.32)**2))*max(0,b)
+   x=a*1.019;y=.939*b-.119*crown;z=c
+  }
+ }
+ return [x,y*.935-z*.355,z*.935+y*.355,a,b,c]
+}
+function surface(U,V,part){
+ let pts=[],indices=[];
+ for(let i=0;i<=U;i++)for(let j=0;j<=V;j++){
+  let a=i*(V+1)+j;pts.push([2*PI*i/U,PI*j/V]);
+  if(i<U&&j<V)indices.push(a,a+1,a+V+1,a+1,a+V+2,a+V+1)
+ }
+ return {pts,indices,part,U,V}
+}
+function bake(m,p,tx,ty,t,dt){
+ const {U,V,part,pts,buffers}=m,[pos,uvw,nrm]=buffers
+ if(!m.base){
+  m.base=pts.map(([u,v])=>shape(u,v,part))
+  for(let i=0;i<pts.length;i++){
+   let a=m.base[i],b=.935*.935+.355*.355
+   for(let k=0;k<3;k++)uvw[i*3+k]=a[k+3]
+   m.base[i]=[a[0],(a[1]*.935+a[2]*.355)/b,(a[2]*.935-a[1]*.355)/b,a[1],Math.max(0,a[5]+.125)]
+  }
+ }
+ let breath=1-.111*p+(reduceMotion.matches?0:.007*sin(t*2.1)),bounce=1+p*.095
+ for(let i=0;i<m.base.length;i++){
+  let a=m.base[i],x=a[0],y=a[1],z=a[2]
+  if(!part){
+   let d=p*exp(-7.9*((x-tx)**2+(a[3]-ty)**2))*a[4]
+   x+=(x-tx)*d*.34;y+=(y-ty)*d*.3;z-=d*.46
+  }
+  x=x*bounce+p*.11*tx*(y+.83);z*=bounce;y=(y+.834)*breath-.834
+  if(part){
+   let w=uvw[i*3+1]*.5+.5
+   x+=w*w*(rate*.011+p*.074)*(part===1?1:-1)
+   y-=w*(p*.072+rate*.015)
+   let wilt=clamp01((gel.free-.27)*1.78)
+   x*=1-wilt;y-=wilt*.55
+  }
+  pos[i*3]=x;pos[i*3+1]=y*.935-z*.355;pos[i*3+2]=z*.935+y*.355
+ }
+
+ for(let i=0;i<=U;i++)for(let j=0;j<=V;j++){
+  let q=i*(V+1),k=(q+j)*3,r=min(V-1,max(1,j))
+  let u=(q+r+1)*3,v=u-6,s=(((i+1)%U)*(V+1)+r)*3,h=(((i+U-1)%U)*(V+1)+r)*3
+  let x=pos[u]-pos[v],y=pos[u+1]-pos[v+1],z=pos[u+2]-pos[v+2]
+  let a=pos[s]-pos[h],b=pos[s+1]-pos[h+1],c=pos[s+2]-pos[h+2]
+  let X=y*c-z*b,Y=z*a-x*c,Z=x*b-y*a,l=sqrt(X*X+Y*Y+Z*Z)||1
+  nrm[k]=X/l;nrm[k+1]=Y/l;nrm[k+2]=Z/l
+ }
+}
+
+const vs=`precision highp float;
+attribute vec3 position;
+attribute vec3 original;
+attribute vec3 normal;
+uniform vec2 zoom;
+uniform float layer;
+varying vec3 pt;
+varying vec3 local;
+varying vec3 norm;
+void main(){
+ pt=position;local=original;norm=normal;
+ if(layer<-.5){gl_Position=vec4(position.xy,.99,1.);pt.xy=(position.xy+vec2(0.,.052))/zoom;}
+ else gl_Position=vec4(pt.xy*zoom-vec2(0.,.052),-pt.z*.45,1.);
+}`,fs=`precision highp float;
+varying vec3 pt,local,norm;
+
+uniform sampler2D pulp;
+uniform float openness;
+uniform float layer,tm,press,hue;
+float sat(float x){return min(1.,max(0.,x));}
+float sm(float a,float b,float x){float u=sat((x-a)/(b-a));return u*u*(3.-2.*u);}
+float sq(float x){return x*x;}
+float g(float x){return exp(-x*x);}
+float frac(float x){return x-floor(x);}
+float hash(float x){return frac(sin(x*13.17+42.3)*125.173);}
+float grainVal(float x){float k=floor(x);return mix(hash(k),hash(k+1.),sm(0.,1.,x-k))-.5;}
+float wood(float x,float y){
+ float w=x-y*.46;
+ float l=w+.037*sin(x*4.+y*.77)+.013*sin(6.*x-1.44*y)+.017*sin(17.*w+y*1.53);
+ float grain=grainVal(45.*l)*.45+grainVal(125.*l+.42*sin(y*4.))*.24+grainVal(l*235.+sin(13.*y+x*5.)*.29)*.2+grainVal(11.*l)*.58;
+ return grain+.081*sin(85.*l+sin(y*2.));
+}
+vec3 backdrop(float x,float y,float p){
+ float light=.965+.046*sm(-1.6,1.5,y-x*.39)-.048*(1.-g(.54*x));
+ float grain=wood(.99*y+.57*x,.93*x)*.046+grainVal(y*6.+x*.55)*.022;
+ float fleck=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5;
+ vec3 maple=vec3(1.,.869,.736)*(light+grain+fleck*.027);
+ float shade=.043*g((y+.57*x-2.)*2.)+.033*g((y-.41*x+1.91)*3.);
+ vec2 radii=hue<.5?vec2(1.,.84):hue<1.5?vec2(.88,.97):vec2(1.,.93);
+ float d=length((vec2(x,y)+vec2(-.11,hue<.5?.177:.12))/radii/vec2(1.+p*.08,1.-p*.066));
+ float ao=.225*sm(1.23,.85,d)+.29*sm(1.03,.81,d)+.12*g((d-.92)*13.);
+ float glow=g((d-1.004)*17.)*sm(-.2,.9,x-y)*.21;
+ return maple*(1.-shade)+(1.-openness)*(glow*(hue<.5?vec3(.82,.26,.06):hue<1.5?vec3(.42,.55,.12):vec3(.21,.22,.65))-vec3(.78,.8,.73)*ao);
+}
+vec3 shade(float x,float y,float z,float u,float v,float w,float a,float b,float c,float part,float tm,float split,float edge,float chip,float mood){
+ float d=max(.0001,sqrt(a*a+b*b+c*c));a/=d;b/=d;c/=d;
+ if(c<0.){a=-a;b=-b;c=-c;}
+ float rim=max(0.,1.-c);
+ float rx=2.*a*c;
+ float ry=2.*b*c;
+ float rz=2.*c*c-1.;
+ float diffuse=sat(-.57*a+.75*b+.32*c);
+ float X=rx*.78+.58*rz+.08+.09*ry+.016*sin(tm*.7);
+ float Y=ry*.87-.49*rz-.188-.056*rx;
+ float panes=sm(.352,.306,abs(X))*sm(.293,.251,abs(Y))*sm(.016,.075,abs(frac(X*4.32+.5)-.5))*sm(.025,.088,abs(frac(Y*5.42)-.5))*sm(-.12,.12,rz);
+ panes*=sm(.18,-.18,x)+.08;
+ float skylight=g(X*2.79)*g(Y*3.41)*sm(-.28,.27,rz);
+ float ribbon=g((rx+.05*ry-.905)*18.)*sm(.19,.46,ry)*sm(.74,.36,ry)*sm(-.55,-.1,rz);
+ float gl=panes*(.426+.22*Y+.068*sin(19.*X)*sin(17.*Y))+.194*skylight+ribbon*.8;
+ float spec=gl+.17*g((rx-.712)*19.)*g((ry-.595)*9.)*sm(.09,.35,rz)+.34*g((rz+.41)*21.)*sm(.06,.72,ry)+.09*g((rx+.86)*24.)*sm(-.51,.32,ry)+.18*g((ry+.72)*19.)*sm(-.46,.14,rx)*sm(.76,.5,rz);
+ float r=0.,j=0.,k=0.;
+ if(part>.5){
+  float vein=sm(.045,.009,abs(u))+.19*sm(.13,.03,abs(frac(v*4.2-abs(u)*2.31)-.5));
+  float f=.45*diffuse+.264*(1.-abs(u))+.278*vein+.111*v;
+  r=.17+f*.52;j=.34+.464*f;k=.12+f*.13;
+  spec*=.23;
+ }else{
+  a+=edge*.024;
+  float ii=x-a*(1.35+.28*z)+.16*b;
+  float jj=y-b*(1.12+.51*c)+.33*sin(4.*a+2.*b);
+  float band=sin(jj*4.+ii*2.4+1.14*sin(4.*jj)+.4*sin(5.*ii));
+  float bend=wood(ii*.43,jj*.42)*.088+.045*band;
+  float fres=pow(rim,2.4);
+  float caustic=.36*g((b+.72+.108*sin(5.*a))*13.)+.19*g((rz+.31+.133*sin(5.*ry))*11.)+.135*g((ry+.62+.14*cos(12.*rx))*12.);
+  float edgeLight=sm(.63,.98,rim);
+  float warm=sm(-.33,.99,v+.114*u)+.27*sm(.22,.87,-b);
+  float under=sm(-.46,-.96,y);
+  float veil=sm(-.47,.51,ry+.32*rz);
+  float thick=(.60+.267*diffuse+.092*veil+bend-.25*under-.173*rim);
+  float shadeLeaf=g(x*3.7)*g((y-.677)*11.)*.155;
+  float pastel=warm*.319+.13*diffuse+.049*veil;
+  r=thick+.208+caustic*.87+.035*warm-shadeLeaf;
+  j=thick*.164+pastel+caustic*.8-.146*under-shadeLeaf+bend*.68;
+  k=thick*.285+pastel*.63+.026+caustic*.49+bend*.39-shadeLeaf;
+  float halo=.074*rim+.06*g((rz+.19)*8.);
+  r+=halo*sin(rx*5.+ry*3.);
+  j+=halo*sin(rx*5.+ry*3.+2.1);
+  k+=halo*sin(rx*5.+ry*3.+4.2)+fres*.23;
+
+  spec*=1.-edge*.67;
+  float occlude=1.-edge*.56;
+  r=r*occlude+.78*chip;j=j*occlude+.82*chip;k=k*occlude+.72*chip;
+  float gloss=sm(-.36,-.13,ry)*.092+fres*.43;
+  r=mix(r,.97,gloss);j=mix(j,.807,gloss);k=mix(k,.855,gloss);
+  r+=edgeLight*.13;j+=edgeLight*.13;k+=edgeLight*.15;
+  float speckle=fract(sin(dot(floor(vec2(u,v)*274.),vec2(18.5,31.4)))*151.37)-.5;
+  float bloom=.135+.122*warm+.053*sin(9.*u+5.*v)+.029*speckle;
+  r=mix(r,1.,bloom)+speckle*.031;
+  j=mix(j,.705,bloom)+speckle*.035;
+  k=mix(k,.532,bloom)+speckle*.037;
+  float bx=u*12.+3.3;
+  float by=v*12.+.72;
+  float id=floor(bx)+floor(by)*23.;
+  float px=(frac(bx)-.24-.53*hash(id))*1.03;
+  float py=frac(by)-.24-.53*hash(id+1.);
+  float radius=.014+.145*pow(hash(id+34.),4.);
+  float lens=sqrt(px*px+py*py)/radius;
+  float bubble=sm(.51,.89,hash(id*1.71))*sm(.2,.73,w);
+  float dotlight=(g(3.4*(lens-.82))*(-.101+.239*(py-px)/radius)+g(4.9*(lens-.75))*sm(.1,.73,(py-px)/radius)*.32)*bubble;
+  r+=dotlight;j+=dotlight;k+=dotlight;
+  float faceX=u+.087*w;
+  float faceY=v-.192*w+.058*u;
+  float eyeX=abs(faceX)-.247;
+  float eyeY=faceY-.039;
+  float eye=sqrt(sq(eyeX/.058)+sq(eyeY/(.084-.067*mood)));
+  float blush=g((abs(faceX)-.347)*10.7)*g((faceY+.079)*19.);
+  float mouth=sm(.014,.006,abs(faceY+.043-4.72*faceX*faceX))*sm(.086,.066,abs(faceX));
+  mouth=mix(mouth,sm(.044,.034,sqrt(sq(faceX)+sq(faceY+.031))),mood);
+  float pearl=g((eyeX+.023)*66.)*g((eyeY-.036)*56.)+.54*g((eyeX-.021)*102.)*g((eyeY+.034)*83.);
+  float black=max(mouth,sm(1.03,.934,eye))*sm(.38,.57,w);
+  r=mix(r,1.,blush*.81);j=mix(j,.36,blush*.72);k=mix(k,.28,blush*.72);
+  r=mix(r,.166+.17*sm(.44,1.,eye)+pearl,black);j=mix(j,.063+.068*min(1.,eye*eye)+pearl,black);k=mix(k,.086+.061*min(1.,eye*eye)+pearl,black);
+  spec*=1.-.88*black;
+ }
+ return vec3(mix(r,1.,sat(spec)),mix(j,1.,sat(spec)),mix(k,1.,sat(spec)));
+}
+
+
+float fillAt(vec2 v){return texture2D(pulp,v).r;}
+vec3 inside(vec2 p){
+ vec2 uv=p/4.2+.5;
+ vec3 desk=backdrop(p.x,p.y,press);
+ if(openness<.00001||max(abs(p.x),abs(p.y))>2.06)return desk;
+ vec4 m=texture2D(pulp,uv);
+ float h=m.r;
+ float ao=fillAt(uv+vec2(-.013,.019))*.45+fillAt(uv+vec2(-.021,.027))*.19+fillAt(uv+vec2(-.006,.009))*.36;
+ desk*=1.-vec3(.41,.56,.62)*smoothstep(.0,.55,ao);
+ if(h<.069)return desk;
+ vec2 e=vec2(2.05/320.,0.);
+ vec4 left=texture2D(pulp,uv-e.xy),right=texture2D(pulp,uv+e.xy);
+ vec4 top=texture2D(pulp,uv+e.yx),bottom=texture2D(pulp,uv-e.yx);
+ vec2 slope=vec2(left.r-right.r,bottom.r-top.r);
+ vec2 grain=vec2(left.g-right.g,bottom.g-top.g);
+ vec2 normal=slope*5.6+grain*.77+vec2(p.x*.24,p.y*.28);
+ vec3 N=normalize(vec3(normal,1.));
+ vec3 L=normalize(vec3(-.62,.79,.86));
+ vec3 reflection=reflect(vec3(0.,0.,-1.),N);
+ float lit=dot(N,L);
+ float edge=1.-smoothstep(.121,.397,h);
+ float thickness=smoothstep(.16,.81,h);
+ float bands=m.g+.021*sin(41.*m.g+13.*h)+.01*sin(97.*m.g+28.*h);
+ float w=smoothstep(.29,.78,bands);
+ vec3 gold=vec3(1.,.665,.337);
+ vec3 peach=vec3(.934,.207,.194);
+ vec3 cream=vec3(1.,.95,.83);
+ if(hue>.5){peach=vec3(.036,.42,.39);gold=vec3(.64,.88,.23);cream=vec3(.98,1.,.76);}
+ if(hue>1.5){peach=vec3(.32,.157,.668);gold=vec3(.4,.78,.98);cream=vec3(1.,.845,.985);}
+ vec3 c=mix(peach,gold,w);
+ float fold=smoothstep(.47,.91,bands+.075*sin(22.*bands+h*7.));
+ c=mix(c,cream,fold*.66+.15*(1.-thickness));
+ c*=.75+.28*lit+.13*h;
+ c+=cream*(.145*max(0.,-lit)+.064*edge);
+ c=mix(c,backdrop(p.x-.18*N.x,p.y-.18*N.y,press),.44*edge+.162);
+ float fres=sq(1.-N.z);
+ float line=exp(-sq((h-.153)*28.))*.5;
+ float glint=smoothstep(.855,1.,dot(N,normalize(vec3(-.32,.55,1.))));
+ float gloss=.13*glint+.71*pow(glint,21.)+.52*fres+line*(.31+.45*lit);
+ gloss+=.48*g((reflection.y-.68+.09*reflection.x)*24.)*g((reflection.x+.22)*2.9)*sm(.12,.48,reflection.z);
+ gloss+=.32*g((reflection.x+.76)*32.)*g((reflection.y-.27)*6.);
+ gloss+=.29*exp(-sq((reflection.y+.58)*12.))*smoothstep(.17,.92,reflection.x);
+ float streak=exp(-sq((bands-.667)*74.))*.14+.056*exp(-sq((bands-.415)*96.));
+ c=mix(c,cream,streak);
+ if(m.b>.015){
+  vec3 B=normalize(vec3((left.b-right.b)*1.67,(bottom.b-top.b)*1.67,max(.12,m.b)));
+  float b=dot(B,L);
+  vec3 bead=mix(peach*.89,gold*1.13,m.a);
+  bead*=.89+.31*b;
+  bead+=cream*(pow(max(0.,dot(B,normalize(vec3(-.38,.46,1.)))),13.)*.86+.37*max(-b,0.)+.17*(1.-m.b));
+  c=mix(c,bead,smoothstep(0.,.38,m.b)*.91);
+ }
+ c=mix(c,vec3(1.,.996,.98),sat(gloss));
+ return mix(desk,c,sm(.075,.116,h));
+}
+
+void main(){
+ if(layer<-.5){gl_FragColor=vec4(inside(pt.xy),1.);return;}
+ if(layer>3.5){gl_FragColor=vec4(.15,.036,.017,local.z*sm(1.,.0,length(local.xy)));return;}
+ if(layer<.5)discard;
+
+ if(layer>2.5&&pt.z<-.02&&openness>.001)discard;
+ if(layer>2.5&&local.z< -2.5&&openness<.0001)discard;
+ vec3 rgb;
+ if(layer>2.5&&local.z< -1.5){
+  vec3 n=normalize(norm+vec3(.0001));
+  float lit=abs(dot(n,vec3(-.46,.78,.43)));
+  rgb=mix(vec3(.631,.027,.098),vec3(1.,.527,.46),lit);
+  rgb+=vec3(.12,.08,.095)*(local.x-.3);
+  rgb+=.61*pow(abs(dot(n,normalize(vec3(-.36,.31,.88)))),25.);
+  if(local.y>1.5)rgb=mix(rgb,vec3(1.,.54,.426),.57);else if(local.y>.5||local.z< -2.5)rgb=mix(rgb,vec3(1.,.82,.646)*(.54+.44*lit),.82);
+ }else{
+  float core=layer<.5?1.:0.;
+  rgb=shade(pt.x,pt.y,pt.z,local.x,local.y,local.z,norm.x,norm.y,norm.z,layer>2.5?0.:layer,tm,core,0.,0.,sm(.23,.91,press));
+ }
+ if((layer<.5||layer>2.5)&&hue>.5){rgb=hue<1.5?vec3(.48*rgb.g+.47*rgb.r,rgb.r*.86+.13*rgb.b,.38*rgb.b+.51*rgb.g):
+      vec3(.54*rgb.b+.37*rgb.g,.88*rgb.g+.079*rgb.r,.73*rgb.r+.32*rgb.b);
+  if(hue>1.5&&local.y>.57&&local.z>-.1){
+   vec2 q=vec2(local.x+.04,local.z-.45);
+   float a=atan(q.y,q.x),r=length(q);
+   float ridge=.156+.047*cos(5.*a+.47)+.014*cos(10.*a+.94);
+   float rim=sm(.018,.002,abs(r-ridge));
+   rgb=mix(rgb,vec3(.151,.13,.335)+.1*cos(a+1.),.82*sm(ridge+.01,ridge-.02,r));
+   rgb+=rim*vec3(.21,.19,.24)+.14*g((r-.086)*45.);
+  }
+ }
+ gl_FragColor=vec4(rgb,1.);
+}`;
+let p=0,t=0,targetX=0,targetY=0,touchX=0,touchY=0,rate=0,hue=0,unit=1,dirty=true;
+const zoom=new Float32Array(2),reduceMotion=matchMedia("(prefers-reduced-motion: reduce)");
+const meshes=[{part:-1,indices:[0,1,2,2,1,3],pts:[[-1,-1,0],[1,-1,0],[-1,1,0],[1,1,0]]},surface(104,72,0),surface(36,22,1),surface(36,22,2)]
+for(let m of meshes){
+ m.buffers=Array.from({length:3},()=>new Float32Array(m.pts.length*3))
+ if(m.part<0)m.buffers[0].set(m.pts.flat())
+}
+
+// Closed spherical cells. Shared borders are sampled identically by adjacent panels.
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+ cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],
+ plus=(a,b,k=1)=>[a[0]+k*b[0],a[1]+k*b[1],a[2]+k*b[2]],
+ norm=a=>{let s=1/(sqrt(dot(a,a))||1);return [a[0]*s,a[1]*s,a[2]*s]}
+let seed=973
+function rnd(){seed=seed*16807%2147483647;return seed/2147483647}
+let shell={part:3,indices:[],pts:[]},panels=[]
+const core=meshes[1],total=266
+function surfaceRef(n){
+ let x=(Math.atan2(n[0],n[2])/(PI*2)+1)%1*core.U,y=Math.acos(min(1,max(-1,n[1])))/PI*core.V
+ let i=floor(x),j=min(core.V-1,floor(y)),k=(i*(core.V+1)+j)*3,a=x-i,b=y-j;
+ return {k,A:(1-a)*(1-b),B:a*(1-b),C:(1-a)*b,D:a*b}
+}
+function sample(src,v,k){
+ let i=v.k+k,j=i+3*(core.V+1)
+ return v.A*src[i]+v.B*src[j]+v.C*src[i+3]+v.D*src[j+3]
+}
+for(let i=0;i<total;i++){
+ let y=1-2*(i+.5)/total,a=i*2.399963,r=sqrt(1-y*y)
+ let n=norm([r*cos(a)+.143*(rnd()-.5),y+.156*(rnd()-.5),r*sin(a)+.143*(rnd()-.5)])
+ panels.push({n,ref:surfaceRef(n),salt:rnd(),state:0,age:0})
+}
+for(let c of panels){
+ let n=c.n,u=norm(cross(n,[0,1,0])),v=cross(n,u)
+ let poly=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>plus(plus(n,u,x),v,y))
+ for(let b of panels){
+  if(b===c||dot(n,b.n)<.75)continue
+  let h=plus(n,b.n,-1),cut=[]
+  for(let i=0;i<poly.length;i++){
+   let a=poly[i],d=poly[(i+1)%poly.length],f=dot(a,h),g=dot(d,h)
+   if(f>=0)cut.push(a)
+   if((f>=0)!=(g>=0))cut.push(plus(a,plus(d,a,-1),f/(f-g)))
+  }
+  poly=cut
+ }
+ let rim=[]
+ poly=poly.map(norm)
+ for(let i=0;i<poly.length;i++){
+  let a=poly[i],b=poly[(i+1)%poly.length],mid=norm(plus(a,b))
+  let warp=.13*sin(28*mid[0]+61*mid[1]+37*mid[2])
+  let side=norm(cross(a,b))
+  if(dot(side,[1,2,3])<0)side=side.map(x=>-x)
+  rim.push(a,norm(plus(mid,side,warp*sqrt(max(0,2-2*dot(a,b))))))
+ }
+ c.start=shell.pts.length;c.len=rim.length
+ function put(q,d,kind){shell.pts.push({q,d,kind,ref:surfaceRef(q)})}
+ put(n,.026,0);put(n,-.012,2)
+ for(let a of rim){
+  put(norm(plus(n,a)),.026,0)
+  put(a,.026,0);put(a,-.012,2);put(a,.026,1);put(a,-.012,1)
+ }
+ for(let i=0;i<c.len;i++){
+  let j=c.start,k=j+2+5*i,l=j+2+5*((i+1)%c.len)
+  shell.indices.push(j,k,l,k,k+1,l,k+1,l+1,l,j+1,l+2,k+2,k+3,k+4,l+3,l+3,k+4,l+4)
+ }
+ c.end=shell.pts.length
+}
+shell.buffers=[0,1,2].map(()=>new Float32Array(3*shell.pts.length))
+meshes.push(shell)
+let shadeMesh={part:4,indices:[],pts:[],buffers:[0,1,2].map(()=>new Float32Array(12*total))}
+meshes.push(shadeMesh)
+for(let i=0;i<total;i++){
+ let k=i*4;shadeMesh.indices.push(k,k+1,k+2,k+1,k+3,k+2)
+}
+let remaining=total,clockTime=0,hitSound=0,lastSnap=-1,impact=0
+function clearShell(){
+ remaining=total;impact=0;lastSnap=-1;hitSound=0
+ for(let c of panels){c.state=0;c.age=0;c.lift=0;c.delay=0;c.stuck=false;c.cling=false}
+ for(let b of shadeMesh.buffers)b.fill(0)
+}
+clearShell()
+function center(c){
+ let src=core.buffers[0],v=c.ref
+ return [sample(src,v,0),sample(src,v,1),sample(src,v,2)]
+}
+function excite(c,x,y,dist){
+ c.state=1;c.age=0;c.delay=.046+c.salt*.126+dist*.055
+ c.ax=x;c.ay=y;c.lift=0
+ c.stuck=c.salt<.22
+}
+
+// Two relaxation times: the surface follows the finger, the pulp creeps behind.
+
+// Screen-space pulp. Each parcel carries its own pigment and can acquire a new resting place.
+let viscosity=.64
+const T=THREE, R=320, span=4.2, pixels=new Uint8Array(R*R*4), field=new Float32Array(R*R), pigment=new Float32Array(R*R)
+const liquid=new T.DataTexture(pixels,R,R,T.RGBAFormat)
+liquid.minFilter=liquid.magFilter=T.LinearFilter
+const gel={naked:false,free:0,grab:false,energy:0,nextSound:0}
+const particles=[],bonds=[],fingers=new Map(),heads=new Int16Array(64*64),links=new Int16Array(25*23)
+const clamp01=x=>max(0,min(1,x))
+function initGel(){
+ fingers.clear();particles.length=0;bonds.length=0
+ Object.assign(gel,{naked:false,free:0,grab:false,energy:0,nextSound:0})
+ let s=3919
+ const rand=()=>{s=s*16807%2147483647;return s/2147483647}
+ for(let j=-11;j<=11;j++)for(let i=-12;i<=12;i++){
+  const y=j*.078-.041+(rand()-.5)*.023,x=(i+.5*(j&1))*.09+(rand()-.5)*.026
+  let rad=hue===0?(x/(.897-.11*y))**2+((y+.033)/.742)**2:
+      hue===1?(x/.77)**2+(y/.87)**2:(x/.91)**2+(y/.826)**2
+  if(rad>1)continue
+  let ink=.45+.21*sin(7*y+5.8*x+2.2*sin(4*x-3.9*y))+.135*sin(x*17-22*y)+.21*rand()
+  const q={x,y,ox:x,oy:y,rx:x,ry:y,vx:0,vy:0,ink,bead:rand()<.17?.019+rand()**1.6*.048:0,type:rand(),weight:.84+.26*(1-rad),dye:0}
+  for(const b of particles){
+   let d=Math.hypot(b.x-x,b.y-y)
+   if(d<.129)bonds.push({a:q,b,rest:d,len:d})
+  }
+  particles.push(q)
+ }
+ for(let c of panels){
+  let [x,y]=shape(...core.pts[c.ref.k/3],0)
+  c.anchor=particles.reduce((a,b)=>(a.x-x)**2+(a.y-y)**2<(b.x-x)**2+(b.y-y)**2?a:b)
+ }
+}
+function bareCore(color=hue){
+ reset(color)
+ for(let cell of panels)cell.state=3
+ remaining=0;spent=true;shell.buffers[0].fill(0)
+ gel.free=1;gel.naked=true;dirty=true
+ soft.setAttribute('aria-pressed',true)
+ statusEl.textContent='推开果肉，再折回来 · 双指可拉开'
+}
+function nearby(x,y,r){
+ return particles.some(a=>(a.x-x)**2+(a.y-y)**2<r*r)
+}
+function startKnead(id,x,y){
+ const heldMass=[]
+ for(let q of particles){
+  let dx=q.x-x,dy=q.y-y,d=dx*dx+dy*dy
+  if(d<.25)heldMass.push({q,dx,dy,k:exp(-d*(hue===2?38:hue===1?86:59))})
+ }
+ fingers.set(id,{x,y,u:x,v:y,ax:x,ay:y,mass:heldMass,age:0,travel:0,speed:0})
+}
+function stepPulp(dt){
+ let open=clamp01((total-remaining)/132)
+ gel.free+=(open-gel.free)*(1-exp(-6*dt))
+
+ if(!open&&!gel.naked)return
+ const free=gel.free
+ const drag=exp(-dt*(6+viscosity*6.7))
+ const elastic=(17+52*(1-viscosity))*(hue===1?1.45:hue===2?.72:1)
+ for(const a of particles){
+  a.px=a.x;a.py=a.y
+  a.vx*=drag;a.vy*=drag
+  a.vx+=((a.rx-a.x)*elastic+(a.ox-a.x)*22*(1-free))*dt
+  a.vy+=((a.ry-a.y)*elastic+(a.oy-a.y)*22*(1-free))*dt
+  a.x+=a.vx*dt;a.y+=a.vy*dt
+  a.dye*=exp(-dt*3.35)
+ }
+ for(const f of fingers.values()){
+  f.age+=dt
+  const k=1-exp(-dt*54),sx=(f.x-f.u)*k,sy=(f.y-f.v)*k
+  f.u+=sx;f.v+=sy
+  const move=Math.hypot(sx,sy)
+  f.travel+=move
+  f.speed+=(move/dt-f.speed)*min(1,dt*16)
+  const strength=clamp01((total-remaining)/5),pull=clamp01(f.travel*7)
+  const stretch=clamp01((Math.hypot(f.u-f.ax,f.v-f.ay)-.47)*.94)
+  if(strength>.22&&!gel.grab){gel.grab=true;pulpSound()}
+  const grab=(1-exp(-dt*132))*strength*pull
+  for(const {q,dx,dy,k} of f.mass){
+   let g=k*grab*(1-stretch*(1-k)*.92)
+   q.x+=(f.u+dx*.67-q.x)*g;q.y+=(f.v+dy*.67-q.y)*g
+  }
+  for(const q of particles){
+   let dx=q.x-f.u,dy=q.y-f.v,d=dx*dx+dy*dy
+   if(d>.27)continue
+   let e=exp(-d*15.5)*strength
+   let push=e*dt*(4+13*exp(-f.age*8))*(1-.93*pull)
+   q.x+=dx*push+sx*e*.21;q.y+=dy*push+sy*e*.21
+   q.dye=max(q.dye,e*(1-.67*pull))
+  }
+  if(f.speed>.82&&strength>.6&&clockTime>gel.nextSound+.16)pulpSound(true)
+ }
+ // Stretch, yield and fold. Old neighbours supply filaments even between two fingers.
+ for(let it=0;it<2;it++){
+  for(let l of bonds){
+   let a=l.a,b=l.b,dx=b.x-a.x,dy=b.y-a.y
+   let d=sqrt(dx*dx+dy*dy)+1e-6
+   let f=(d-l.len)/d*(d>l.len?.017:.05)
+   if(d>.52)f+=.079*(d-.52)/d
+   a.x+=f*dx;a.y+=f*dy;b.x-=f*dx;b.y-=f*dy
+   if(!it)l.len+=(min(l.rest*1.66,max(l.rest*.75,d))-l.len)*dt*viscosity*1.49
+  }
+  // A cell spans the exclusion radius. Visit each nearby pair once.
+  heads.fill(-1)
+  for(let i=0;i<particles.length;i++){
+   let a=particles[i],cell=32+floor(a.x*12)+(32+floor(a.y*12))*64
+   for(let k=cell-64;k<=cell+64;k+=64)for(let h=k-1;h<=k+1;h++){
+    for(let j=heads[h];j>=0;j=links[j]){
+     let b=particles[j],dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy
+     if(d2>.005929)continue
+     let f=.266*(.077/(sqrt(d2)+.00001)-1)
+     a.x-=dx*f;a.y-=dy*f;b.x+=dx*f;b.y+=dy*f
+    }
+   }
+   links[i]=heads[cell];heads[cell]=i
+  }
+ }
+ let energy=0
+ const w=min(1.81,1/zoom[0]-.107),h=min(1.76,.73/zoom[1])
+ for(let q of particles){
+  q.x=min(w,max(-w,q.x));q.y=min(h,max(-h,q.y))
+  let flow=(fingers.size?1.42:.18)*dt*viscosity*free
+  let slip=Math.hypot(q.x-q.rx,q.y-q.ry)
+  if(fingers.size&&slip>.045){
+   let anchor=dt*(.87+1.52*(1-free))
+   q.x+=(q.rx-q.x)*anchor;q.y+=(q.ry-q.y)*anchor
+  }
+  q.rx+=(q.x-q.rx)*flow;q.ry+=(q.y-q.ry)*flow
+  q.vx=min(4.3,max(-4.3,(q.x-q.px)/dt));q.vy=min(4.3,max(-4.3,(q.y-q.py)/dt))
+  energy=max(energy,abs(q.vx)+abs(q.vy),q.dye)
+ }
+ gel.energy=energy
+}
+// Splat a tapered bridge wherever the yielding material has thinned between neighbours.
+function thread(ax,ay,bx,by,ink,width,amp){
+ const dx=bx-ax,dy=by-ay,n=Math.ceil(Math.hypot(dx,dy)*R/span)
+ for(let i=1;i<n;i++){
+  let t=i/n,x=(.5+(ax+t*dx)/span)*R-.5,y=(.5+(ay+t*dy)/span)*R-.5
+  let r=width*(1+1.58*(2*t-1)**2),w=amp/r
+  for(let j=Math.ceil(y-r);j<=y+r;j++)for(let k=Math.ceil(x-r);k<=x+r;k++){
+   let d=1-((k-x)**2+(j-y)**2)/(r*r)
+   if(d<=0)continue
+   let l=k+j*R,s=d*d*w
+   field[l]+=s;pigment[l]+=ink*s
+  }
+ }
+}
+function drawPulp(){
+ field.fill(0);pigment.fill(0);pixels.fill(0)
+ const D=R/span
+ for(let a of particles){
+  let x=R*.5+a.x*D-.5,y=R*.5+a.y*D-.5
+  let radius=.184*D,q=1/(radius*radius),amp=a.weight*(1-.77*a.dye)
+  for(let j=max(0,Math.ceil(y-radius));j<=min(R-1,y+radius);j++){
+   let e=1-(j-y)*(j-y)*q
+   for(let i=max(0,Math.ceil(x-radius));i<=min(R-1,x+radius);i++){
+    let u=e-(i-x)*(i-x)*q
+    if(u<=0)continue
+    let s=u*u*u*amp,r=j*R+i
+    field[r]+=s; pigment[r]+=s*a.ink
+   }
+  }
+  let rad=a.bead*D
+  if(rad>0)for(let j=Math.ceil(y-rad);j<=y+rad;j++)for(let i=Math.ceil(x-rad);i<=x+rad;i++){
+   let u=1-((j-y)**2+(i-x)**2)/(rad*rad)
+   if(u<=0)continue
+   let idx=(j*R+i)*4+2,value=255*sqrt(u)
+   if(pixels[idx]<value){pixels[idx]=value;pixels[idx+1]=a.type*255}
+  }
+ }
+ for(let {a,b} of bonds){
+  let d=(a.x-b.x)**2+(a.y-b.y)**2
+  if(d>.047)thread(a.x,a.y,b.x,b.y,.5*(a.ink+b.ink),max(1.8,1.15/sqrt(d)),.97)
+ }
+ for(let r=0;r<field.length;r++){
+  let v=field[r];if(v<.001)continue
+  pixels[r*4]=min(255,Math.round(281*v/(v+2.85)))
+  pixels[r*4+1]=clamp01(pigment[r]/v)*255
+ }
+ liquid.needsUpdate=true
+}
+
+initGel()
+function pop(lift,volume){
+ if(!ac||muted)return
+ const osc=ac.createOscillator(),gain=ac.createGain(),now=ac.currentTime
+ let base=lift?254:366
+ osc.frequency.setValueAtTime(base,now)
+ osc.frequency.exponentialRampToValueAtTime(lift?566:94,now+.064)
+ gain.gain.setValueAtTime(.0001,now)
+ gain.gain.exponentialRampToValueAtTime(volume,now+.009)
+ gain.gain.exponentialRampToValueAtTime(.0001,now+.092)
+ osc.connect(gain).connect(ac.destination)
+ osc.start(now);osc.stop(now+.095)
+}
+function pulpSound(lift=false){
+ if(!ac||!noise||muted||clockTime<gel.nextSound)return
+ gel.nextSound=clockTime+.125;pop(lift,.053)
+ let now=ac.currentTime
+ for(let k=0;k<3;k++){
+  let source=ac.createBufferSource(),filter=ac.createBiquadFilter(),amp=ac.createGain()
+  let start=now+k*.045,duration=.117+k*.021,base=(lift?470:265)*(1+k*.5)*(1+Math.random()*.15)
+  source.buffer=noise;source.loop=true;filter.type='bandpass';filter.Q.value=5+k*2
+  filter.frequency.setValueAtTime(base,start);filter.frequency.exponentialRampToValueAtTime(base*(lift?1.83:.52),start+duration)
+  amp.gain.setValueAtTime(.0001,start);amp.gain.exponentialRampToValueAtTime(.245/(1+k*.3),start+.021);amp.gain.exponentialRampToValueAtTime(.0001,start+duration)
+  source.connect(filter).connect(amp).connect(ac.destination)
+  source.start(start,Math.random()*.08);source.stop(start+duration+.01)
+ }
+}
+
+function drive(dt){
+ let down=held!==null
+ if(down)hold+=dt
+ let target=down?min(1,.53+hold*1.55)*(hue===2?1.13:hue===1?.89:1):0
+ rate+=((target-p)*(hue===1?412:324)-rate*(hue===2?21:hue===1?14.5:17.4))*dt;p+=rate*dt
+ touchX+=(targetX-touchX)*min(1,dt*35);touchY+=(targetY-touchY)*min(1,dt*35)
+ let dx=touchX-lastX,dy=touchY-lastY
+ travel+=sqrt(dx*dx+dy*dy);lastX=touchX;lastY=touchY
+ clockTime+=dt
+}
+function launch(c,o){
+ let [x,y,z]=o
+ let outward=Math.atan2(y-c.ay,x-c.ax)+.78*(rnd()-.5)
+ let speed=reduceMotion.matches?.08:.15+1.31*rnd()**2
+ c.cling=c.salt<.37&&z>.06
+ c.x=x;c.y=y;c.z=z
+ c.vx=speed*cos(outward)+.36*x
+ c.vy=speed*sin(outward)+.33*y
+ c.vz=.46+.59*rnd()
+ c.size=z<-.04||c.salt>.75?0:c.cling?.31+rnd()*.62:.12+.62*rnd()**2
+ c.height=0;c.yaw=0;c.spin=(rnd()-.5)*14;c.angle=0;c.flip=(rnd()-.5)*17
+ c.bounces=0;c.age=0;c.state=2
+ c.detached=new Float32Array((c.end-c.start)*3)
+ let normal=norm([0,1,2].map(k=>sample(core.buffers[2],c.ref,k)))
+ let tangent=norm(cross(abs(normal[1])>.94?[1,0,0]:[0,1,0],normal)),up=cross(normal,tangent)
+ c.basis=[tangent,up,normal]
+ for(let i=c.start;i<c.end;i++){
+  let j=i*3,k=(i-c.start)*3,pos=shell.buffers[0],q=[pos[j]-x,pos[j+1]-y,pos[j+2]-z]
+  for(let a=0;a<3;a++)c.detached[k+a]=dot(c.basis[a],q)
+ }
+ c.startPitch=Math.asin(max(-1,min(1,normal[1])))
+ c.startYaw=Math.atan2(normal[0],normal[2])
+ c.finalYaw=PI*2*rnd()
+ remaining--;hitSound++;impact=min(1,impact+.19)
+ if(remaining===total-5)statusEl.textContent='沿裂口拉开，松手看果肉回弹'
+}
+function flight(c,dt){
+ c.age+=dt
+ if(c.cling){
+  let k=1-exp(-dt*16)
+  c.x+=(c.anchor.x-c.x)*k;c.y+=(c.anchor.y-c.y)*k
+  c.z+=(.24-c.z)*k
+  if(c.age>.44)c.state=3
+ }else{
+  c.x+=dt*c.vx;c.y+=dt*c.vy
+  c.vx*=exp(-3.6*dt);c.vy*=exp(-3.6*dt)
+  c.vz-=6.6*dt;c.height+=dt*c.vz
+  if(c.height<0){
+   c.height=0;c.vz*=-.29;c.spin*=.3;c.flip*=.3
+   if(++c.bounces>=3)c.state=3
+  }
+  c.z+=(.08+c.height-c.z)*(1-exp(-dt*13))
+ }
+ if(c.state===2){c.angle+=dt*c.flip;c.yaw+=dt*c.spin}
+}
+function place(c,id){
+ let [P,A,M]=shell.buffers
+ let flat=min(1,c.age/.34),ang=c.angle,phi=c.yaw
+ flat=flat*flat*(3-2*flat)
+ let size=c.size+(1-c.size)*(1-flat)
+ let rx=c.startPitch+ang,ry=c.startYaw+phi
+ let u=cos(rx),v=sin(rx),a=cos(ry),b=sin(ry)
+ let q=c.finalYaw,cs=cos(q),sn=sin(q)
+ for(let i=c.start;i<c.end;i++){
+  let j=3*i,k=3*(i-c.start),X=size*c.detached[k],Y=size*c.detached[k+1],Z=size*c.detached[k+2]
+  let y=Y*u+Z*v,z=-Y*v+Z*u
+  let xf=X*cs-Y*sn,yf=X*sn+Y*cs
+  P[j]=c.x+(X*a+z*b)*(1-flat)+flat*xf
+  P[j+1]=c.y+y*(1-flat)+flat*(.79*yf+.61*Z)
+  P[j+2]=min(1.97,c.z)+(-X*b+z*a)*(1-flat)+flat*(-.61*yf+.79*Z)
+  A[j]=c.salt;A[j+1]=shell.pts[i].kind;A[j+2]=-2
+  M[j]=b*u*(1-flat)+3.2*X+.7*flat*(c.salt-.46)
+  M[j+1]=v*(1-flat)+(.47+.32*sn)*flat+2.7*Y
+  M[j+2]=a*u*(1-flat)+.83*flat+.05
+ }
+ let h=c.height,s=(.154+.09*h)*size
+ for(let i=0;i<4;i++){
+  let j=12*id+i*3,x=(i%2)*2-1,y=i<2?-1:1
+  let [pos,orig]=shadeMesh.buffers
+  pos[j]=c.x+s*x+.135*h;pos[j+1]=c.y+s*.76*y-.014;pos[j+2]=-1.7
+  orig[j]=x;orig[j+1]=y;orig[j+2]=.33/(1+7*h)
+ }
+}
+
+const keys=['position','original','normal']
+function buildThree(T){
+ let renderer=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:false})
+ let scene=new T.Scene(),camera=new T.Camera()
+ let uni={pulp:{value:liquid},openness:{value:0},zoom:{value:zoom},press:{value:0},tm:{value:0},hue:{value:0}}
+ for(let m of meshes){
+  if(m.part===0)continue;
+  let geom=new T.BufferGeometry()
+  geom.setIndex(m.indices);keys.forEach((k,i)=>geom.setAttribute(k,new T.BufferAttribute(m.buffers[i],3)))
+  let mat=new T.RawShaderMaterial({transparent:m.part===4,depthWrite:m.part!==4,uniforms:{...uni,layer:{value:m.part}},vertexShader:vs,fragmentShader:fs,side:T.DoubleSide})
+  let mesh=m.mesh=new T.Mesh(geom,mat);mesh.frustumCulled=false;mesh.renderOrder=m.part
+  scene.add(mesh);m.geom=geom
+ }
+ return {resize:(w,h)=>renderer.setSize(w,h,false),render(){
+  for(let m of meshes)if(m.part>0){
+   m.mesh.visible=m.part<3?gel.free<.84&&hue!==2&&(hue===0||m.part===1):!gel.naked
+   if(m.mesh.visible)for(let k of keys)m.geom.attributes[k].needsUpdate=true
+  }
+  uni.openness.value=gel.free;uni.press.value=p;uni.tm.value=t;uni.hue.value=hue;
+  renderer.render(scene,camera)
+ }}
+}
+let engine
+try{engine=buildThree(T)}catch(e){statusEl.textContent='请用支持 WebGL 的浏览器打开';throw e}
+cv.addEventListener('webglcontextrestored',()=>{dirty=true;liquid.needsUpdate=true})
+
+function resize(){
+ let w=cv.clientWidth||innerWidth,h=cv.clientHeight||innerHeight,d=min(devicePixelRatio||1,2,1530/max(w,h))
+ unit=min(.361*w,h*(h<570?.223:h<700?.244:.269))
+ zoom.set([2*unit/w,2*unit/h]);engine.resize(floor(w*d),floor(h*d));dirty=true
+}
+addEventListener('resize',resize);resize()
+
+let ac,muted=false,noise,held=null,hold=0,elapsed=0,spent=false
+function unlock(){
+ try{
+  ac??=new (window.AudioContext||window.webkitAudioContext)()
+  if(ac.state==='suspended')ac.resume()
+  if(!noise){noise=ac.createBuffer(1,Math.ceil(ac.sampleRate*.14),ac.sampleRate)
+   let data=noise.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1}
+ }catch{}
+}
+function crack(n){
+ if(!noise||muted)return
+ for(let i=0;i<Math.min(n+1,4);i++){
+  let s=ac.createBufferSource(),g=ac.createGain(),f=ac.createBiquadFilter(),t=ac.currentTime+i*.012
+  s.buffer=noise;f.type='bandpass';f.frequency.value=i?1500+Math.random()*5500:470
+  g.gain.setValueAtTime(i ? .23 : .52,t);g.gain.exponentialRampToValueAtTime(.0001,t+(i ? .026 : .09))
+  s.connect(f).connect(g).connect(ac.destination);s.start(t,Math.random()*.022);s.stop(t+.13)
+ }
+}
+
+const sound=document.querySelector('#sound')
+sound.onclick=()=>{muted=!muted;sound.setAttribute('aria-pressed',muted);sound.querySelector('span').textContent=muted?'静音':'音效';if(!muted){unlock();crack(0)}}
+function reset(color){
+ if(hue!==color)for(let m of meshes)m.base=null
+ hue=color;held=null;hold=0;clearShell();initGel();spent=false;p=.055;rate=-1.8
+
+ soft.setAttribute('aria-pressed',false)
+ statusEl.textContent='轻按凹陷 · 按住划开脆壳'
+ document.querySelectorAll('footer button').forEach((b,i)=>b.setAttribute('aria-pressed',i===hue));dirty=true
+}
+const soft=document.querySelector('#soft')
+soft.onclick=()=>gel.naked?reset(hue):bareCore()
+document.querySelector('#reset').onclick=()=>gel.naked?bareCore():reset(hue)
+document.querySelectorAll('footer button').forEach((b,i)=>b.onclick=()=>{if(gel.naked)bareCore(i);else reset(i)})
+function pointAt(e){
+ const r=cv.getBoundingClientRect()
+ let x=(e.clientX-r.left-r.width*.5)/unit,y=(r.height*.526+r.top-e.clientY)/unit
+ return [max(-1.8,min(1.8,x)),max(-1.73,min(1.73,y))]
+}
+function begin(id,x=0,y=0){
+ unlock()
+ if(held===null){
+  targetX=touchX=lastX=x;targetY=touchY=lastY=y;held=id
+  hold=travel=0;rate+=3.5;gel.grab=remaining<total&&nearby(x,y,.27)
+  if(gel.grab)pulpSound();else pop(false,.056)
+ }
+ startKnead(id,x,y)
+}
+function stop(id){
+ if(!fingers.has(id))return
+ fingers.delete(id)
+ if(held===id){
+  held=fingers.size?fingers.keys().next().value:null
+  if(held!==null){let q=fingers.get(held);targetX=lastX=touchX=q.x;targetY=lastY=touchY=q.y}
+ }
+ if(!fingers.size&&gel.grab){pulpSound(true);gel.grab=false}
+}
+cv.onpointerdown=e=>{
+ if(fingers.size>=2||e.button!==0)return
+ let [x,y]=pointAt(e)
+ if(!nearby(x,y,.27)&&!(remaining&&Math.hypot(x,y+.08)<1.04))return
+ cv.setPointerCapture(e.pointerId);begin(e.pointerId,x,y)
+}
+cv.onpointermove=e=>{
+ let f=fingers.get(e.pointerId);if(!f)return
+ let [x,y]=pointAt(e);f.x=x;f.y=y
+ if(held===e.pointerId){targetX=x;targetY=y}
+}
+cv.onpointerup=cv.onlostpointercapture=cv.onpointercancel=e=>stop(e.pointerId)
+cv.onkeydown=e=>{
+ if(e.code==='Space'){e.preventDefault();if(!e.repeat&&held===null)begin('key')}
+ if(held==='key'&&e.key.startsWith('Arrow')){
+  e.preventDefault()
+  let f=fingers.get('key')
+  targetX=f.x=max(-1.4,min(1.4,f.x+(e.key==='ArrowRight'?.12:e.key==='ArrowLeft'?-.12:0)))
+  targetY=f.y=max(-1.5,min(1.5,f.y+(e.key==='ArrowUp'?.12:e.key==='ArrowDown'?-.12:0)))
+ }
+}
+cv.onkeyup=e=>{if(e.code==='Space')stop('key')}
+cv.onblur=()=>stop('key')
+addEventListener('blur',()=>{for(let id of fingers.keys())stop(id)})
+
+function updateShell(dt){
+ let [P,A,M]=shell.buffers,[src,uvw,ns]=core.buffers
+ let reach=.184+.255*hold+.13*hold*hold+min(.17,travel*.19)
+ let snapping=held!==null&&(hold>.127||travel>.079)
+ let nextTime=0
+ for(let id=0;id<total;id++){
+  let c=panels[id]
+  if(c.state>=2){
+   if(c.state===2||c.cling){flight(c,dt);place(c,id)}
+   continue
+  }
+  let o=center(c),dx=o[0]-touchX,dy=o[1]-touchY
+  let dist=sqrt(dx*dx+dy*dy+max(0,-o[2])**2*1.45)
+  if(fingers.size>1)for(let f of fingers.values())dist=min(dist,Math.hypot(o[0]-f.u,o[1]-f.v,min(0,o[2])))
+  if(!c.state&&snapping&&(dist<reach*(.81+.37*c.salt)||reach>=2.22))excite(c,touchX,touchY,dist)
+  if(c.state===1){
+   c.age+=dt
+   if(c.stuck&&((snapping&&reach>=2.22)||(snapping&&(dist<reach*.81||travel>.35))||remaining<65))c.stuck=false
+   if(c.age===dt)nextTime++
+   c.lift=1-exp(-c.age*24)
+  }
+  let f=c.lift,k=.051*f*((c.salt-.5)*2),jiggle=1-.116*f
+  let anchor=c.anchor,drag=gel.free*.13+f*.31
+  for(let i=c.start;i<c.end;i++){
+   let {ref,q,d,kind}=shell.pts[i],j=i*3
+   for(let a=0;a<3;a++){
+    let N=sample(ns,ref,a),z=sample(src,ref,a)
+    P[j+a]=o[a]+(z-o[a])*jiggle+N*(d+k+.018*f)
+     if(a===0)P[j]+=drag*(anchor.x-anchor.ox)
+     if(a===1)P[j+1]+=drag*(anchor.y-anchor.oy)
+    M[j+a]=N
+    A[j+a]=kind===0?q[a]:(a===2?-3:0)
+   }
+  }
+  if(c.state===1&&!c.stuck&&c.age>c.delay)launch(c,[P[c.start*3],P[c.start*3+1],P[c.start*3+2]])
+ }
+
+ if(remaining===0&&!spent){spent=true;statusEl.textContent='推开果肉，再折回来 · 双指可拉开'}
+ if((hitSound>=1||nextTime>0)&&clockTime-lastSnap>.049){
+  crack(hitSound>1?3:1);lastSnap=clockTime;hitSound=0
+ }else if(hitSound>.38&&clockTime-lastSnap>.08){crack(0);lastSnap=clockTime;hitSound=0}
+ impact*=exp(-dt*17)
+}
+function paint(dt){
+ if(!gel.naked&&remaining)for(let m of meshes)if(m.part>=0&&m.part<3)bake(m,p*(1-.7*gel.free)+impact*.046,touchX,touchY,t,dt)
+ if(!gel.naked)updateShell(dt)
+ if(remaining<total){
+  if(!gel.free)gel.free=.0011
+  drawPulp()
+ }
+ engine.render()
+}
+let last=0,travel=0,lastX=0,lastY=0,carry=0
+function frame(ms){
+ let dt=last?min(.066,(ms-last)/1000):1/60;last=ms;elapsed+=dt
+ let motion=held!==null||gel.energy>.014||abs(rate)+abs(p)>.0001||panels.some(c=>c.state===2||c.state===1&&(!c.stuck||c.age<.2))
+ if(dirty||motion||(!reduceMotion.matches&&!spent&&elapsed>.066)){
+  t=ms/1000;elapsed=0
+  // Fixed steps keep the elastic response consistent on high refresh screens.
+  carry+=dt
+  while(carry>=1/120){drive(1/120);stepPulp(1/120);carry-=1/120}
+  paint(dt);dirty=false
+ }
+ requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script><style>
+body.paired #soft{left:67%}
+@media(max-width:740px){body:not(.paired) footer{bottom:max(5%,env(safe-area-inset-bottom))}}
+@media(max-height:610px) and (max-width:740px){body.paired footer label{display:none}}
+@media(min-width:741px) and (max-height:800px){#soft{top:13%}}
+@media(max-height:480px) and (min-width:741px){body.paired #soft{left:45%}}
+#compare{min-height:34px;box-shadow:none;background:#fff9;border:0;color:#745940;position:fixed;left:14px;bottom:18px;z-index:3;font-size:13px}
+#clip{display:none;position:fixed;top:0;left:0;background:#271e20;color:#fff;z-index:4;height:100%;width:34%;padding:10px;flex-direction:column;gap:6px}
+#clip video{min-height:0;width:100%;object-fit:contain;flex:1}
+#clip button{color:#fff;box-shadow:none;font-size:12px;letter-spacing:0;background:#ffffff19;min-height:36px;padding:0 7px;border-color:#ffffff45}
+#clip div{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
+#clip button[aria-pressed=true]{color:#271e20;background:#ffe5cc}
+body.paired #clip{display:flex}
+body.paired #fruit{left:34%;width:66%}
+body.paired header,body.paired footer{left:67%;width:60%}
+body.paired #compare{display:none}
+@media(max-width:740px){
+ #compare{font-size:12px;min-height:32px;bottom:5px;left:6px}
+ #clip{width:100%;height:36%;padding:4px}
+ body.paired #fruit{left:0;top:36%;width:100%;height:64%}
+ body.paired header,body.paired footer{left:50%;width:93%}
+ body.paired header{top:37%}body.paired #soft{top:calc(37% + 28px);left:50%}body.paired h1 small,body.paired output{display:none}body.paired h1{font-size:18px}body.paired footer{bottom:1%;gap:4px}
+ body.paired output{font-size:12px}
+}
+</style>
+<button id="compare">对照视频</button><input type="file" id="pick" accept="video/*" hidden>
+<section id="clip">
+<video id="movie" playsinline controls loop muted></video>
+<div><button data-speed=".25">¼ 倍</button><button data-speed=".5">½ 倍</button><button data-speed="1">原速</button><button id="prev">−1/30 秒</button><button id="next">+1/30 秒</button><button id="end">关闭</button></div>
+</section>
+<script>
+const visc=document.querySelector('#visc')
+visc.oninput=()=>{viscosity=Number(visc.value)/100;document.querySelector('#level').textContent=visc.value}
+const movie=document.querySelector('#movie'),pick=document.querySelector('#pick'),speeds=document.querySelectorAll('[data-speed]')
+let videoURL
+document.querySelector('#compare').onclick=()=>pick.click()
+function selectSpeed(s){
+ movie.playbackRate=s
+ speeds.forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.speed)===s))
+}
+speeds.forEach(b=>b.onclick=()=>selectSpeed(Number(b.dataset.speed)))
+pick.onchange=()=>{
+ if(!pick.files.length)return
+ videoURL=URL.createObjectURL(pick.files[0])
+ document.body.classList.add('paired')
+ movie.src=videoURL;movie.onloadedmetadata=()=>{selectSpeed(.5);movie.play().catch(()=>{})}
+ resize()
+}
+for(let id of ['prev','next'])document.querySelector('#'+id).onclick=()=>{
+ movie.pause();movie.currentTime=max(0,min(movie.duration||0,movie.currentTime+(id==='prev'?-1:1)/30))
+}
+document.querySelector('#end').onclick=()=>{
+ movie.pause();movie.removeAttribute('src');movie.load();URL.revokeObjectURL(videoURL);pick.value=''
+ document.body.classList.remove('paired');resize()
+}
+</script></html>
