@@ -2,67 +2,130 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>桃气捏捏 · 果冻小铺</title>
+<meta name="theme-color" content="#faf8f2">
+<title>桃气捏捏</title>
 <style>
+@font-face{font-family:FruitSerif;src:url("./assets/fruit-names.ttf") format("truetype");font-weight:300;font-display:swap}
+:root{--paper:#faf8f2;--ink:#292922;--muted:#69665c;--line:#e5e2da}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
-body{margin:0;background:#f4d9b9;color:#523421;font:14px system-ui,"Microsoft YaHei",sans-serif;overflow:hidden}
-canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
+main{position:fixed;inset:0;container-type:size}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 canvas:active{cursor:grabbing}
-header,footer{position:fixed;left:50%;transform:translateX(-50%);display:flex;align-items:center;pointer-events:none}
-header{top:max(5%,env(safe-area-inset-top));justify-content:space-between;width:min(89%,670px)}
-h1{font:900 clamp(23px,5.7vw,32px)/1.35 "Songti SC",SimSun,serif;letter-spacing:3px;text-align:center;margin:0}
-h1 small{display:flex;align-items:center;justify-content:center;gap:8px;font:600 10px system-ui;letter-spacing:3px;color:#85513a;margin-bottom:5px}
-small:before,small:after{content:"";width:22px;height:1px;background:#99573375}
-footer{bottom:max(4.5%,env(safe-area-inset-bottom));flex-direction:column;gap:13px;width:min(98%,620px)}
-button,label{pointer-events:auto;cursor:pointer;display:inline-flex;justify-content:center;align-items:center}
-button{font:600 14px system-ui;letter-spacing:1px;gap:7px;min-height:46px;min-width:46px;padding:0 15px;color:#274b3e;border-radius:30px;border:1px solid #fffdf4;background:#fffdf1;box-shadow:0 3px 0 #dabb99,0 5px 9px #682d1826;transition:transform .18s,background .18s}
-header button{width:55px;height:55px;flex-direction:column;font-size:11px;padding:0;gap:2px}
-svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-button:active{transform:translateY(2px) scale(.96);box-shadow:0 1px 0 #c5a282}
-button[aria-pressed=true]{color:#fffef4;background:#225847;border-color:#33745e;box-shadow:0 3px 0 #123a30,0 5px 10px #4c482c29}
-button:focus-visible,input:focus-visible{outline:3px solid #8c4127;outline-offset:4px}
+button{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0;border:none;border-radius:50%;color:inherit;font:inherit;background:none;cursor:pointer;transition:background .18s,transform .18s}
+button:active{transform:scale(.93)}
+:focus-visible{outline:2px solid #75513b;outline-offset:2px}
+canvas:focus-visible{outline-offset:-4px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+header,h2,footer{position:absolute;pointer-events:none}
+header{top:max(clamp(8px,2.5cqh,34px),env(safe-area-inset-top));left:max(clamp(20px,4cqw,64px),env(safe-area-inset-left));right:max(clamp(8px,4cqw - 12px,52px),env(safe-area-inset-right));display:flex;align-items:center}
+h1{display:flex;align-items:center;gap:10px;margin:0 auto 0 0;font-size:clamp(16px,2cqw,19px);font-weight:600;letter-spacing:.26em}
+h1 svg{width:27px;height:27px;fill:currentColor;stroke:none}
+header button,footer button{pointer-events:auto}
 #sound[aria-pressed=true] .waves,#sound[aria-pressed=false] .mute{display:none}
-.controls{display:grid;grid-template-columns:repeat(6,1fr);width:100%;gap:8px}.controls button{padding:0 6px;letter-spacing:0}
-#soft{position:fixed;top:max(16%,110px);left:50%;transform:translateX(-50%);background:none;border:0;box-shadow:none;min-height:42px;font-size:13px;color:#513b29}
-#soft:before{content:"";width:32px;height:19px;border-radius:20px;background:radial-gradient(circle at 10px 50%,ivory 6px,transparent 7px),#ad8c70}
-#soft[aria-pressed=true]:before{background:radial-gradient(circle at 22px 50%,ivory 6px,transparent 7px),#225847}
-output{letter-spacing:1px;font-weight:500;text-align:center}
-label{gap:11px;font-size:13px;min-height:32px}
-#visc{accent-color:#225847;margin:0;cursor:grab;width:138px;height:26px;touch-action:none}
-#level{min-width:24px;font-variant-numeric:tabular-nums}
-i{position:relative;width:21px;height:20px;border-radius:50%;background:radial-gradient(circle at 30% 23%,#ffeed5,#ffa497 36%,#f66563 67%,#a84139);box-shadow:inset -1px -2px 2px #a73d3930,0 1px 2px #81341533}
-i:before{content:"";position:absolute;top:-3px;left:10px;width:10px;height:6px;border-radius:100% 0;background:#6a9a41;transform:rotate(-9deg)}
-button:nth-child(2) i{background:radial-gradient(circle at 29% 26%,#f0ffc4,#c2de66 33%,#7bb536 64%,#447734)}
-button:nth-child(3) i{background:radial-gradient(circle at 28% 24%,#d0ceff,#8687d2 35%,#484598 62%,#373578)}
-button:nth-child(3) i:before{background:#414283;top:2px;left:9px;width:8px;height:8px;clip-path:polygon(0 24%,39% 27%,50% 0,65% 27%,100% 18%,78% 55%,90% 99%,45% 75%,8% 100%,23% 55%)}
-button:nth-child(4) i{border-radius:48% 48% 65% 65% / 38% 38% 78% 78%;background:radial-gradient(#ffd57a 16%,transparent 24%) 0 0/6px 6px,radial-gradient(circle at 30% 21%,#ff7060,#de1a29 69%,#93122b)}
-button:nth-child(4) i:before{left:3px;width:15px;height:7px;clip-path:polygon(0 92%,30% 24%,20% 0,52% 23%,80% 0,72% 30%,100% 93%,55% 59%,38% 100%,33% 64%)}
-button:nth-child(5) i{height:18px;background:radial-gradient(circle at 32% 23%,#ffdb76,#ff9911 40%,#e95909)}
-button:nth-child(6) i{width:19px;height:21px;background:radial-gradient(ellipse,#fcf0bf 16%,#586028 27%,#a6c63d 38%,#86a331 54%,#866136 60%);transform:rotate(24deg)}
-button:nth-child(6) i:before{display:none}
-@media(max-width:960px){
- .controls{gap:4px;max-width:470px}
- .controls button{flex-direction:column;font-size:12px;min-height:56px;gap:3px;padding:5px 0 2px;border-radius:18px}
+h2{top:clamp(70px,15cqh,180px);width:100%;margin:0;text-align:center;font:300 clamp(28px,4.1cqh,48px)/1.2 FruitSerif,"Songti SC",SimSun,serif;letter-spacing:.2em;text-indent:.2em}
+h2 small{display:block;margin-top:.38em;font:italic .57em/1.2 Georgia,"Times New Roman",serif;letter-spacing:.02em;text-indent:0;color:var(--muted)}
+footer{bottom:max(7.4cqh,env(safe-area-inset-bottom));width:100%;display:flex;flex-direction:column;align-items:center;gap:clamp(16px,4.9cqh,50px)}
+.hint{display:flex;align-items:center;gap:9px;color:#5f5d53;font-size:clamp(12px,1.45cqh,14px);letter-spacing:.08em}
+.hint svg{width:18px;height:18px;stroke-width:1.4}
+.controls{display:flex;justify-content:space-between;width:min(92%,460px)}
+.controls button{width:clamp(46px,14cqw,62px);aspect-ratio:1}
+.controls button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--ink)}
+.controls button:before{content:"";width:80%;aspect-ratio:1;background:url("./assets/fruits.webp") 0 0/600% 100% no-repeat;filter:drop-shadow(1px 3px 2px #48311d45);transition:transform .2s}
+.controls button:nth-child(2):before{background-position:20%}
+.controls button:nth-child(3):before{background-position:40%}
+.controls button:nth-child(4):before{background-position:60%}
+.controls button:nth-child(5):before{background-position:80%}
+.controls button:nth-child(6):before{background-position:100%}
+@media(hover:hover){
+ header button:hover,#close:hover{background:#3731200a}
+ .controls button:hover:before{transform:translateY(-2px)}
 }
-@media(max-width:350px){.controls{gap:2px}.controls button{min-width:42px}}
-@media(max-height:430px) and (orientation:landscape){footer .controls{max-width:365px}footer label{display:none}#compare{top:24%;bottom:auto}}
-@media(max-height:720px){header{top:3%}footer{gap:8px;bottom:2.5%}#soft{top:13%}}
-@media(max-height:600px){header{top:2%;width:95%}footer{bottom:1%;gap:4px}h1{font-size:19px}h1 small,output{display:none}#soft{top:7.5%}header button{width:46px;height:46px}}
-@media(max-height:430px) and (orientation:landscape){#soft{top:14%;left:14%}footer{flex-direction:row;justify-content:center;gap:24px}#visc{width:84px}}
-@media(prefers-reduced-motion:reduce){button{transition:none}}
+dialog{position:fixed;inset:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right),4vw) auto auto;margin:0;width:min(310px,90vw);max-height:calc(100% - 40px);color:inherit;background:#fffef9;border:1px solid #fff;border-radius:22px;padding:10px 22px 14px;box-shadow:0 14px 55px #31231322}
+dialog::backdrop{background:#29261d24}
+@media(min-height:400px){
+ dialog{top:calc(max(2.5vh,env(safe-area-inset-top)) + 52px);max-height:calc(100% - 120px)}
+}
+@media(max-width:500px){
+ dialog{inset-inline:0;margin-inline:auto;width:90%}
+}
+dialog h3,dialog label,dialog button{display:flex;align-items:center;justify-content:space-between;min-height:54px;margin:0;width:100%;border-radius:0;letter-spacing:.06em}
+dialog h3{font-size:17px;font-weight:600}
+dialog label,#compare{border-top:1px solid var(--line)}
+#close{width:44px;min-height:44px;margin-right:-12px;justify-content:center;border-radius:50%}
+#soft:after{content:"";width:36px;height:22px;border-radius:12px;background:radial-gradient(circle at 11px 50%,white 7.5px,transparent 8.5px),#c9c6bd}
+#soft[aria-pressed=true]:after{background:radial-gradient(circle at 25px 50%,white 7.5px,transparent 8.5px),var(--ink)}
+#soft:active,#compare:active{transform:none}
+#visc{accent-color:var(--ink);margin:0;width:58%;height:40px;cursor:pointer;touch-action:none}
+#level{min-width:30px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+#compare svg{color:var(--muted)}
+#clip{display:none;position:fixed;inset:0 auto 0 0;background:#282822;color:white;width:34%;padding:10px 10px max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));flex-direction:column;gap:6px}
+#clip video{min-height:0;width:100%;object-fit:contain;flex:1}
+#clip button{font-size:12px;background:#ffffff19;min-height:36px;padding:0 8px;border-radius:12px}
+#clip div{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
+#clip button[aria-pressed=true]{color:var(--ink);background:var(--paper)}
+.paired #clip{display:flex}
+.paired main{left:34%}
+.paired #compare{display:none}
+@media(max-width:740px) and (orientation:portrait){
+ #clip{width:100%;height:36%;padding:env(safe-area-inset-top) 4px 4px}
+ .paired main{left:0;top:36%}
+ .paired header{top:4px}
+}
+@container (min-aspect-ratio:3/4){
+ h2{top:10cqh}
+ footer{bottom:max(4cqh,env(safe-area-inset-bottom));gap:3cqh}
+}
+@container (max-height:700px){
+ header{top:max(5px,env(safe-area-inset-top))}
+ h2{top:11cqh;font-size:27px}
+ h2 small{margin-top:.2em}
+ footer{bottom:max(3cqh,env(safe-area-inset-bottom));gap:2cqh}
+ .controls button{width:clamp(44px,13cqw,52px)}
+}
+@container (max-height:540px){
+ h2{top:12cqh;font-size:23px}
+ footer{gap:6px}
+}
+@container (max-height:470px){
+ .hint,h2{display:none}
+}
+@container (max-height:540px) and (min-aspect-ratio:7/5){
+ h2{display:block;top:45%;width:30%;font-size:clamp(22px,7cqh,30px)}
+ footer{inset:0}
+ .controls{position:absolute;right:max(4cqw,env(safe-area-inset-right));top:52%;transform:translateY(-50%);width:auto;display:grid;grid-template-columns:repeat(2,1fr);gap:1cqh}
+ .hint{display:flex;position:absolute;bottom:max(4cqh,env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:reduce){button,.controls button:before{transition:none}}
 </style>
+<main>
 <canvas id="fruit" tabindex="0" aria-label="按住揉捏，拖动拉丝。键盘可用空格和方向键。"></canvas>
 <header>
-<button id="sound" aria-label="静音" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path class="waves" d="M16 8q4 4 0 8m3-11q6 7 0 14"/><path class="mute" d="m16 9 6 6m0-6-6 6"/></svg><span>音效</span></button>
-<h1><small>果冻小铺</small>桃气捏捏</h1>
-<button id="reset"><svg viewBox="0 0 24 24"><path d="M4 10a8.3 8.3 0 1 1 .8 6M4 4v6h6"/></svg>重捏</button>
+<h1><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M14 8C10 9 5 6 5 2c5-1 8 1 9 6m2 0C17 2 23 0 30 2c-3 5-8 7-14 6M3 11C7 6 15 9 16 15c1 5 0 8-2 11 5-4 6-11 2-16 7-4 15 0 14 9-1 6-10 10-15 12C9 27-3 22 3 11"/></svg>桃气捏捏</h1>
+<button id="sound" aria-label="静音" aria-pressed="false" title="静音"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="waves" d="M16 8q4 4 0 8m3-11q6 7 0 14"/><path class="mute" d="m16 9 6 6m0-6-6 6"/></svg></button>
+<button id="reset" aria-label="重新捏" title="重新捏"><svg viewBox="0 0 24 24"><path d="M4 9a8.4 8.4 0 1 1 .7 7M4 4v5h5"/></svg></button>
+<button id="settings" aria-label="设置" title="设置" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h10m5 0h3"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg></button>
 </header>
-<button id="soft" aria-pressed="false">只捏软芯</button>
+<h2 aria-live="polite"><span>蜜桃</span><small lang="en">Peach</small></h2>
 <footer>
-<output>轻按凹陷 · 按住划开脆壳</output>
-<div class="controls"><button aria-pressed="true"><i></i>蜜桃</button><button><i></i>青提</button><button><i></i>蓝莓</button><button><i></i>草莓</button><button><i></i>蜜橘</button><button><i></i>猕猴桃</button></div>
-<label for="visc">黏度 <input id="visc" type="range" min="0" max="100" value="64" step="1"><span id="level">64</span></label>
+<div class="hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a6 6 0 0 1 12 0M7 9a3 3 0 0 1 6 0M9 15V9a1.5 1.5 0 0 1 3 0v3l6 1.4a2.5 2.5 0 0 1 2 2.7l-1 5.4h-9l-5-6a1.65 1.65 0 0 1 2.4-2.2Z"/></svg><output>轻按揉捏，滑动剥开</output></div>
+<div class="controls" role="group" aria-label="选择水果">
+<button aria-label="蜜桃" data-en="Peach" aria-pressed="true"></button>
+<button aria-label="青提" data-en="Green Grape" aria-pressed="false"></button>
+<button aria-label="蓝莓" data-en="Blueberry" aria-pressed="false"></button>
+<button aria-label="草莓" data-en="Strawberry" aria-pressed="false"></button>
+<button aria-label="蜜橘" data-en="Mandarin" aria-pressed="false"></button>
+<button aria-label="猕猴桃" data-en="Kiwi" aria-pressed="false"></button>
+</div>
 </footer>
+</main>
+<dialog aria-labelledby="options">
+<h3 id="options">设置<button id="close" aria-label="关闭设置"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></h3>
+<button id="soft" aria-pressed="false">只捏软芯</button>
+<label for="visc">黏度 <input id="visc" type="range" min="0" max="100" value="64" step="1"><span id="level">64</span></label>
+<button id="compare">对照视频<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+</dialog>
+
 <script src="./three.min.js"></script>
 <script>
 'use strict';
@@ -196,14 +259,15 @@ attribute vec3 position;
 attribute vec3 original;
 attribute vec3 normal;
 uniform vec2 zoom;
+uniform float centerY;
 uniform float layer;
 varying vec3 pt;
 varying vec3 local;
 varying vec3 norm;
 void main(){
  pt=position;local=original;norm=normal;
- if(layer<-.5){gl_Position=vec4(position.xy,.99,1.);pt.xy=(position.xy+vec2(0.,.052))/zoom;}
- else gl_Position=vec4(pt.xy*zoom-vec2(0.,.052),-pt.z*.45,1.);
+ if(layer<-.5){gl_Position=vec4(position.xy,.99,1.);pt.xy=(position.xy+vec2(0.,centerY))/zoom;}
+ else gl_Position=vec4(pt.xy*zoom-vec2(0.,centerY),-pt.z*.45,1.);
 }`,fs=`precision highp float;
 varying vec3 pt,local,norm;
 
@@ -214,21 +278,10 @@ float sat(float x){return min(1.,max(0.,x));}
 float sm(float a,float b,float x){float u=sat((x-a)/(b-a));return u*u*(3.-2.*u);}
 float sq(float x){return x*x;}
 float g(float x){return exp(-x*x);}
-float frac(float x){return x-floor(x);}
-float hash(float x){return frac(sin(x*13.17+42.3)*125.173);}
-float grainVal(float x){float k=floor(x);return mix(hash(k),hash(k+1.),sm(0.,1.,x-k))-.5;}
-float wood(float x,float y){
- float w=x-y*.46;
- float l=w+.037*sin(x*4.+y*.77)+.013*sin(6.*x-1.44*y)+.017*sin(17.*w+y*1.53);
- float grain=grainVal(45.*l)*.45+grainVal(125.*l+.42*sin(y*4.))*.24+grainVal(l*235.+sin(13.*y+x*5.)*.29)*.2+grainVal(11.*l)*.58;
- return grain+.081*sin(85.*l+sin(y*2.));
-}
 vec3 backdrop(float x,float y,float p){
- float light=.965+.046*sm(-1.6,1.5,y-x*.39)-.048*(1.-g(.54*x));
- float grain=wood(.99*y+.57*x,.93*x)*.046+grainVal(y*6.+x*.55)*.022;
+ float light=sm(2.9,-2.8,x*.43-y*.7);
  float fleck=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5;
- vec3 maple=vec3(1.,.869,.736)*(light+grain+fleck*.027);
- float shade=.043*g((y+.57*x-2.)*2.)+.033*g((y-.41*x+1.91)*3.);
+ vec3 paper=mix(vec3(.936,.927,.903),vec3(.998,.989,.961),light)+fleck*.014;
  vec2 radii=hue<.5?vec2(1.01,.92):hue<1.5?vec2(.82,1.01):vec2(1.,.94);
  if(hue>2.5)radii=hue<3.5?vec2(.847+.224*y,.986):hue<4.5?vec2(1.,.851):vec2(.824,1.03);
  vec2 q=vec2(x-.102,y+.156)-vec2(hue>.5&&hue<1.5?.13*y:.02*y,0.);
@@ -236,7 +289,7 @@ vec3 backdrop(float x,float y,float p){
  float d=length(q/max(radii,vec2(.24))/vec2(1.+p*.08,1.-p*.066));
  float ao=.25*sm(1.39,.64,d)+.177*sm(1.07,.88,d)+.163*g((d-.836)*6.8);
  float castShadow=sm(1.68,.67,length((q+vec2(-.16,.11))/radii));
- return maple*(1.-shade)*(1.-(1.-openness)*(vec3(.83,1.,1.05)*ao+vec3(.105,.145,.152)*castShadow));
+ return paper*(1.-(1.-openness)*(vec3(.71,.76,.79)*ao+vec3(.08,.096,.113)*castShadow));
 }
 vec4 tile(vec2 uv){return texture2D(noiseMap,(uv+.5)/512.);}
 float noiseAt(vec2 p){
@@ -509,7 +562,7 @@ void main(){
  gl_FragColor=vec4(rgb,1.);
 }`;
 let p=0,targetX=0,targetY=0,touchX=0,touchY=0,rate=0,hue=0,unit=1,dirty=true;
-const zoom=new Float32Array(2),reduceMotion=matchMedia("(prefers-reduced-motion: reduce)");
+const centerRatio=.493,zoom=new Float32Array(2),reduceMotion=matchMedia("(prefers-reduced-motion: reduce)");
 const meshes=[{part:-1,indices:[0,1,2,2,1,3],pts:[[-1,-1,0],[1,-1,0],[-1,1,0],[1,1,0]]},surface(144,96,0),surface(80,40,1),surface(32,28,2)]
 for(let m of meshes){
  m.buffers=Array.from({length:3},()=>new Float32Array(m.pts.length*3))
@@ -652,7 +705,7 @@ function bareCore(color=hue){
  remaining=0;spent=true;shell.buffers[0].fill(0)
  gel.free=1;gel.naked=true;dirty=true
  soft.setAttribute('aria-pressed',true)
- statusEl.textContent='推开果肉，再折回来 · 双指可拉开'
+ statusEl.textContent='推揉果肉，双指拉开'
 }
 function nearby(x,y,r){
  return particles.some(a=>(a.x-x)**2+(a.y-y)**2<r*r)
@@ -860,7 +913,7 @@ function launch(c,o){
  c.startYaw=Math.atan2(normal[0],normal[2])
  c.finalYaw=PI*2*rnd()
  remaining--;hitSound++;impact=min(1,impact+.19)
- if(remaining===total-5)statusEl.textContent='沿裂口拉开，松手看果肉回弹'
+ if(remaining===total-5)statusEl.textContent='沿裂口拉开，松手回弹'
 }
 function flight(c,dt){
  c.age+=dt
@@ -922,7 +975,7 @@ function buildThree(T){
  map.wrapS=map.wrapT=T.RepeatWrapping
  map.minFilter=map.magFilter=T.LinearFilter
  map.needsUpdate=true
- let uni={noiseMap:{value:map},pulp:{value:liquid},openness:{value:0},zoom:{value:zoom},press:{value:0},hue:{value:0}}
+ let uni={noiseMap:{value:map},pulp:{value:liquid},openness:{value:0},zoom:{value:zoom},centerY:{value:centerRatio*2-1},press:{value:0},hue:{value:0}}
  for(let m of meshes){
   if(m.part===0)continue;
   let geom=new T.BufferGeometry()
@@ -946,7 +999,9 @@ cv.addEventListener('webglcontextrestored',()=>{dirty=true;liquid.needsUpdate=tr
 
 function resize(){
  let w=cv.clientWidth||innerWidth,h=cv.clientHeight||innerHeight,d=min(devicePixelRatio||1,2,1530/max(w,h))
- unit=min(.361*w,h*(h<570?.223:h<700?.244:.269))
+ const landscape=h<=540&&w/h>=1.4
+ const scale=landscape ? .29 : w/h<.75 ? .205 : .233
+ unit=min(.369*w,h*scale)
  zoom.set([2*unit/w,2*unit/h]);engine.resize(floor(w*d),floor(h*d));dirty=true
 }
 addEventListener('resize',resize);resize()
@@ -970,23 +1025,27 @@ function crack(n){
  }
 }
 
+const fruits=document.querySelectorAll('.controls button')
+const hint=statusEl.textContent
 const sound=document.querySelector('#sound')
-sound.onclick=()=>{muted=!muted;sound.setAttribute('aria-pressed',muted);sound.querySelector('span').textContent=muted?'静音':'音效';if(!muted){unlock();crack(0)}}
+sound.onclick=()=>{muted=!muted;sound.setAttribute('aria-pressed',muted);sound.title=muted?'打开声音':'静音';if(!muted){unlock();crack(0)}}
 function reset(color){
  if(hue!==color)for(let m of meshes)m.base=null
  hue=color;held=null;hold=0;clearShell();initGel();spent=false;p=.055;rate=-1.8
 
  soft.setAttribute('aria-pressed',false)
- statusEl.textContent='轻按凹陷 · 按住划开脆壳'
- document.querySelectorAll('footer button').forEach((b,i)=>b.setAttribute('aria-pressed',i===hue));dirty=true
+ statusEl.textContent=hint
+ document.querySelector('h2 span').textContent=fruits[hue].getAttribute('aria-label')
+ document.querySelector('h2 small').textContent=fruits[hue].dataset.en
+ fruits.forEach((b,i)=>b.setAttribute('aria-pressed',i===hue));dirty=true
 }
 const soft=document.querySelector('#soft')
 soft.onclick=()=>gel.naked?reset(hue):bareCore()
 document.querySelector('#reset').onclick=()=>gel.naked?bareCore():reset(hue)
-document.querySelectorAll('footer button').forEach((b,i)=>b.onclick=()=>{if(gel.naked)bareCore(i);else reset(i)})
+fruits.forEach((b,i)=>b.onclick=()=>{if(gel.naked)bareCore(i);else reset(i)})
 function pointAt(e){
  const r=cv.getBoundingClientRect()
- let x=(e.clientX-r.left-r.width*.5)/unit,y=(r.height*.526+r.top-e.clientY)/unit
+ let x=(e.clientX-r.left-r.width*.5)/unit,y=(r.height*centerRatio+r.top-e.clientY)/unit
  return [max(-1.8,min(1.8,x)),max(-1.73,min(1.73,y))]
 }
 function begin(id,x=0,y=0){
@@ -1069,7 +1128,7 @@ function updateShell(dt){
   if(c.state===1&&!c.stuck&&c.age>c.delay)launch(c,[P[c.start*3],P[c.start*3+1],P[c.start*3+2]])
  }
 
- if(remaining===0&&!spent){spent=true;statusEl.textContent='推开果肉，再折回来 · 双指可拉开'}
+ if(remaining===0&&!spent){spent=true;statusEl.textContent='推揉果肉，双指拉开'}
  if((hitSound>=1||nextTime>0)&&clockTime-lastSnap>.049){
   crack(hitSound>1?3:1);lastSnap=clockTime;hitSound=0
  }else if(hitSound>.38&&clockTime-lastSnap>.08){crack(0);lastSnap=clockTime;hitSound=0}
@@ -1097,32 +1156,8 @@ function frame(ms){
  requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
-</script><style>
-body.paired #soft{left:67%}
-@media(max-width:740px){body:not(.paired) footer{bottom:max(5%,env(safe-area-inset-bottom))}}
-@media(max-height:610px) and (max-width:740px){body.paired footer label{display:none}}
-@media(min-width:741px) and (max-height:800px){#soft{top:13%}}
-@media(max-height:480px) and (min-width:741px){body.paired #soft{left:45%}}
-#compare{min-height:34px;box-shadow:none;background:#fff9;border:0;color:#745940;position:fixed;left:14px;bottom:18px;z-index:3;font-size:13px}
-#clip{display:none;position:fixed;top:0;left:0;background:#271e20;color:#fff;z-index:4;height:100%;width:34%;padding:10px;flex-direction:column;gap:6px}
-#clip video{min-height:0;width:100%;object-fit:contain;flex:1}
-#clip button{color:#fff;box-shadow:none;font-size:12px;letter-spacing:0;background:#ffffff19;min-height:36px;padding:0 7px;border-color:#ffffff45}
-#clip div{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
-#clip button[aria-pressed=true]{color:#271e20;background:#ffe5cc}
-body.paired #clip{display:flex}
-body.paired #fruit{left:34%;width:66%}
-body.paired header,body.paired footer{left:67%;width:60%}
-body.paired #compare{display:none}
-@media(max-width:740px){
- #compare{font-size:12px;min-height:32px;bottom:5px;left:6px}
- #clip{width:100%;height:36%;padding:4px}
- body.paired #fruit{left:0;top:36%;width:100%;height:64%}
- body.paired header,body.paired footer{left:50%;width:93%}
- body.paired header{top:37%}body.paired #soft{top:calc(37% + 28px);left:50%}body.paired h1 small,body.paired output{display:none}body.paired h1{font-size:18px}body.paired footer{bottom:1%;gap:4px}
- body.paired output{font-size:12px}
-}
-</style>
-<button id="compare">对照视频</button><input type="file" id="pick" accept="video/*" hidden>
+</script>
+<input type="file" id="pick" accept="video/*" hidden>
 <section id="clip">
 <video id="movie" playsinline controls loop muted></video>
 <div><button data-speed=".25">¼ 倍</button><button data-speed=".5">½ 倍</button><button data-speed="1">原速</button><button id="prev">−1/30 秒</button><button id="next">+1/30 秒</button><button id="end">关闭</button></div>
@@ -1132,6 +1167,14 @@ const visc=document.querySelector('#visc')
 visc.oninput=()=>{viscosity=Number(visc.value)/100;document.querySelector('#level').textContent=visc.value}
 const movie=document.querySelector('#movie'),pick=document.querySelector('#pick'),speeds=document.querySelectorAll('[data-speed]')
 let videoURL
+const settings=document.querySelector('dialog')
+document.querySelector('#settings').onclick=()=>settings.showModal()
+document.querySelector('#close').onclick=()=>settings.close()
+settings.onclick=e=>{
+ if(e.target!==settings)return
+ const r=settings.getBoundingClientRect()
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)settings.close()
+}
 document.querySelector('#compare').onclick=()=>pick.click()
 function selectSpeed(s){
  movie.playbackRate=s
@@ -1140,6 +1183,7 @@ function selectSpeed(s){
 speeds.forEach(b=>b.onclick=()=>selectSpeed(Number(b.dataset.speed)))
 pick.onchange=()=>{
  if(!pick.files.length)return
+ settings.close()
  videoURL=URL.createObjectURL(pick.files[0])
  document.body.classList.add('paired')
  movie.src=videoURL;movie.onloadedmetadata=()=>{selectSpeed(.5);movie.play().catch(()=>{})}
