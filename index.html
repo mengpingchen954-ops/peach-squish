@@ -884,15 +884,28 @@ function squeeze(x,y,force){
  const count=reduceMotion.matches?5:Math.round(17*force)
  const spread=reduceMotion.matches?.32:1
  const width=min(2,1/zoom[0]),height=min(2,.72/zoom[1])
- // Redirect edge hits towards the open playfield, leaving room for the highlights.
- const bend=(origin,travel,limit)=>max(-limit-origin,min(limit-origin,travel))
+ // The soft core can move away from the middle of the canvas.
+ let cx=0,cy=0
+ for(const q of particles){cx+=q.x;cy+=q.y}
+ const nx=x-cx/particles.length,ny=y-cy/particles.length
+ const bias=clamp01((Math.hypot(nx,ny)-.1)/.57)
+ const outward=Math.atan2(ny,nx)
+ const strands=Math.ceil(count*.33)
+ // Soften the last part of the flight near the screen edge.
+ const bend=(origin,travel,limit)=>{
+  const room=max(.001,limit-Math.sign(travel)*origin)
+  return room*Math.tanh(travel/room)
+ }
  for(let i=0;i<count;i++){
-  const strand=i<count*.33,angle=2.4*i+rnd()*.77
-  const speed=(strand?.35+rnd()*.48:.63+rnd()*.89)*force*spread
-  const radius=(strand?.11+rnd()*.096:.045+rnd()**1.5*.104)*sqrt(force)
+  const strand=i<strands
+  const slot=strand?(i+rnd())/strands:(i-strands+rnd())/(count-strands)
+  const arc=PI*(1-(strand?.49:.39)*bias)
+  const angle=outward+(2*slot-1)*arc
+  const speed=(strand?.31+rnd()*.52:.67+rnd()*.96)*force*spread
+  const radius=(strand?.10+rnd()*.084:.042+rnd()**1.5*.093)*sqrt(force)
   const margin=radius*1.22+.036
-  const dx=bend(x,cos(angle)*speed-.19*x*spread,width-margin)
-  const dy=bend(y,sin(angle)*speed*.8+(.24-.13*y)*spread,height-margin-.075)
+  const dx=bend(x,cos(angle)*speed,width-margin)
+  const dy=bend(y,sin(angle)*speed,height-margin)
   jets.push({x,y,dx,dy,pearl:!strand||i%2===0,
    start:clockTime+rnd()*.058,life:(.48+rnd()*.29)*(strand?1.22:1),strand,radius,ink:.14+.64*rnd(),type:.1+.9*rnd()})
  }
@@ -914,12 +927,12 @@ function drawJets(){
   const r=a.radius*min(1,.28+10*t,(1-t)*3.3)
   const reach=a.strand ? sin(PI*t**.66) : 1-(1-t)**3
   const dx=a.dx*reach
-  const fall=t*(.45-.99*t)*clamp01((a.y+a.dy+min(2,.72/zoom[1])-.1)*1.8)
-  const dy=a.dy*reach+(a.strand?0:fall)
+  const fall=t*t*min(1.55*a.life**2,max(0,a.y+min(2,.72/zoom[1])-a.radius+a.dy))
+  const dy=a.dy*reach-(a.strand?0:fall)
   if(a.strand){
    for(let j=0;j<8;j++){
     const k=j/8
-    splat(spray,a.x+k*dx,a.y+k*dy+.075*sin(k*PI)*reach,r*(1.64-.94*k),1.76,a.ink,0,0)
+    splat(spray,a.x+k*dx,a.y+k*dy-.045*sin(k*PI)*reach,r*(1.64-.94*k),1.76,a.ink,0,0)
    }
   }
   splat(spray,a.x+dx,a.y+dy,r*(a.pearl?1.24:.88),3.4,a.ink,a.pearl?r*.82:0,a.type)
@@ -971,8 +984,8 @@ function launch(c,o){
  let speed=reduceMotion.matches?.08:.15+1.31*rnd()**2
  c.cling=c.salt<.37&&z>.06
  c.x=x;c.y=y;c.z=z
- c.vx=speed*cos(outward)+.36*x
- c.vy=speed*sin(outward)+.33*y
+ c.vx=speed*(cos(outward)+.85*x)
+ c.vy=speed*(sin(outward)+.85*y)
  c.vz=.46+.59*rnd()
  c.size=z<-.04||c.salt>.75?0:c.cling?.31+rnd()*.62:.12+.62*rnd()**2
  c.height=0;c.yaw=0;c.spin=(rnd()-.5)*14;c.angle=0;c.flip=(rnd()-.5)*17
@@ -1206,8 +1219,12 @@ function updateShell(dt){
   }
   let o=center(c),dx=o[0]-touchX,dy=o[1]-touchY
   let dist=sqrt(dx*dx+dy*dy+max(0,-o[2])**2*1.45)
-  if(fingers.size>1)for(let f of fingers.values())dist=min(dist,Math.hypot(o[0]-f.u,o[1]-f.v,min(0,o[2])))
-  if(!c.state&&snapping&&(dist<reach*(.81+.37*c.salt)||reach>=2.22))excite(c,touchX,touchY,dist)
+  let ax=touchX,ay=touchY
+  if(fingers.size>1)for(let f of fingers.values()){
+   const d=Math.hypot(o[0]-f.u,o[1]-f.v,min(0,o[2]))
+   if(d<dist){dist=d;ax=f.u;ay=f.v}
+  }
+  if(!c.state&&snapping&&(dist<reach*(.81+.37*c.salt)||reach>=2.22))excite(c,ax,ay,dist)
   if(c.state===1){
    c.age+=dt
    if(c.stuck&&((snapping&&reach>=2.22)||(snapping&&(dist<reach*.81||travel>.35))||remaining<65))c.stuck=false
