@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - run: mkdir dist && cp -r index.html three.min.js THREE-LICENSE.txt assets dist/
+      - run: mkdir dist && cp -r index.html three.min.js THREE-LICENSE.txt assets minitool dist/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
