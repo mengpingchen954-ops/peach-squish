@@ -99,7 +99,7 @@ dialog label,#compare{border-top:1px solid var(--line)}
 @media(prefers-reduced-motion:reduce){button,.controls button:before{transition:none}}
 </style>
 <main>
-<canvas id="fruit" tabindex="0" aria-label="点脆壳爆珠，按住剥壳，拖动揉捏软芯。键盘可用空格和方向键。"></canvas>
+<canvas id="fruit" tabindex="0" aria-label="轻点碎壳，按住剥开，拖动揉捏软芯。键盘可用空格和方向键。"></canvas>
 <header>
 <h1><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M14 8C10 9 5 6 5 2c5-1 8 1 9 6m2 0C17 2 23 0 30 2c-3 5-8 7-14 6M3 11C7 6 15 9 16 15c1 5 0 8-2 11 5-4 6-11 2-16 7-4 15 0 14 9-1 6-10 10-15 12C9 27-3 22 3 11"/></svg>桃气捏捏</h1>
 <button id="sound" aria-label="静音" aria-pressed="false" title="静音"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="waves" d="M16 8q4 4 0 8m3-11q6 7 0 14"/><path class="mute" d="m16 9 6 6m0-6-6 6"/></svg></button>
@@ -108,7 +108,7 @@ dialog label,#compare{border-top:1px solid var(--line)}
 </header>
 <h2 aria-live="polite"><span>蜜桃</span><small lang="en">Peach</small></h2>
 <footer>
-<div class="hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a6 6 0 0 1 12 0M7 9a3 3 0 0 1 6 0M9 15V9a1.5 1.5 0 0 1 3 0v3l6 1.4a2.5 2.5 0 0 1 2 2.7l-1 5.4h-9l-5-6a1.65 1.65 0 0 1 2.4-2.2Z"/></svg><output>轻点脆壳爆珠，按住剥开</output></div>
+<div class="hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a6 6 0 0 1 12 0M7 9a3 3 0 0 1 6 0M9 15V9a1.5 1.5 0 0 1 3 0v3l6 1.4a2.5 2.5 0 0 1 2 2.7l-1 5.4h-9l-5-6a1.65 1.65 0 0 1 2.4-2.2Z"/></svg><output>轻点碎壳，按住剥开</output></div>
 <div class="controls" role="group" aria-label="选择水果">
 <button aria-label="蜜桃" data-en="Peach" aria-pressed="true"></button>
 <button aria-label="青提" data-en="Green Grape" aria-pressed="false"></button>
@@ -266,7 +266,7 @@ varying vec3 local;
 varying vec3 norm;
 void main(){
  pt=position;local=original;norm=normal;
- if(layer<-.5){gl_Position=vec4(position.xy,layer< -1.5?-.99:.99,1.);pt.xy=(position.xy+vec2(0.,centerY))/zoom;}
+ if(layer<-.5){gl_Position=vec4(position.xy,.99,1.);pt.xy=(position.xy+vec2(0.,centerY))/zoom;}
  else gl_Position=vec4(pt.xy*zoom-vec2(0.,centerY),-pt.z*.45,1.);
 }`,fs=`precision highp float;
 varying vec3 pt,local,norm;
@@ -480,7 +480,7 @@ vec2 pulpUV(vec2 p){
  return ((p+vec2(0.,pulpTransform.z))*pulpTransform.xy)/4.2+.5;
 }
 vec3 inside(vec2 p){
- vec2 uv=layer< -1.5?p/4.2+.5:pulpUV(p);
+ vec2 uv=pulpUV(p);
  vec3 desk=backdrop(p.x,p.y,press);
  if(openness<.00001||max(abs(p.x),abs(p.y))>2.06)return desk;
  vec4 m=texture2D(pulp,uv);
@@ -528,29 +528,14 @@ vec3 inside(vec2 p){
  if(m.b>.015){
   vec3 B=normalize(vec3((left.b-right.b)*1.67,(bottom.b-top.b)*1.67,max(.12,m.b)));
   float b=dot(B,L);
-  vec3 bead=mix(peach*.89,gold*1.13,m.a);
-  bead*=.89+.31*b;
-  bead+=cream*(pow(max(0.,dot(B,normalize(vec3(-.38,.46,1.)))),13.)*.86+.37*max(-b,0.)+.17*(1.-m.b));
-  bead+=.38*pow(max(0.,dot(B,normalize(vec3(-.49,.65,.76)))),38.);
-  if(hue>4.5&&m.a<.07&&layer> -1.5)bead=vec3(.063,.047,.029)+.3*pow(max(0.,b),9.);
-  c=mix(c,bead,smoothstep(0.,.38,m.b)*.91);
+  vec3 seed=vec3(.063,.047,.029)+.3*pow(max(0.,b),9.);
+  c=mix(c,seed,smoothstep(0.,.38,m.b)*.91);
  }
  c=mix(c,vec3(1.,.996,.98),sat(gloss));
  return mix(desk,c,sm(.075,.116,h));
 }
 
 void main(){
- if(layer< -1.5){
-  vec2 uv=pt.xy/4.2+.5;
-  if(max(abs(pt.x),abs(pt.y))>2.06)discard;
-  float h=fillAt(uv);
-  if(h<.076){
-   float shadow=fillAt(uv+vec2(-.008,.014));
-   if(shadow<.01)discard;
-   gl_FragColor=vec4(.23,.06,.025,.34*shadow);
-  }else gl_FragColor=vec4(inside(pt.xy),sm(.076,.19,h));
-  return;
- }
  if(layer<-.5){gl_FragColor=vec4(inside(pt.xy),1.);return;}
  if(layer>3.5){gl_FragColor=vec4(.15,.036,.017,local.z*sm(1.,.0,length(local.xy)));return;}
  if(layer<.5)discard;
@@ -651,10 +636,10 @@ meshes.push(shadeMesh)
 for(let i=0;i<total;i++){
  let k=i*4;shadeMesh.indices.push(k,k+1,k+2,k+1,k+3,k+2)
 }
-let remaining=total,visibleShell=total,clockTime=0,hitSound=0,lastSnap=-1,impact=0
+let remaining=total,clockTime=0,hitSound=0,lastSnap=-1,impact=0
 function clearShell(){
- remaining=visibleShell=total;impact=0;lastSnap=-1;hitSound=0
- for(let c of panels){c.state=0;c.age=0;c.lift=0;c.delay=0;c.stuck=false;c.cling=false;c.tap=0}
+ remaining=total;impact=0;lastSnap=-1;hitSound=0
+ for(let c of panels){c.state=0;c.age=0;c.lift=0;c.delay=0;c.stuck=false;c.cling=false;c.tap=false}
  for(let b of shadeMesh.buffers)b.fill(0)
 }
 clearShell()
@@ -678,13 +663,13 @@ function pulpTexture(){
  map.minFilter=map.magFilter=T.LinearFilter
  return map
 }
-const liquid=pulpTexture(),spray=pulpTexture()
+const liquid=pulpTexture()
 const pulpTransform=new T.Vector3(1,1,0)
 const gel={naked:false,free:0,fold:0,grab:false,energy:0,nextSound:0}
 const particles=[],bonds=[],fingers=new Map(),heads=new Int16Array(64*64),links=new Int16Array(25*23)
 const clamp01=x=>max(0,min(1,x))
 function initGel(){
- fingers.clear();particles.length=0;bonds.length=0;jets.length=0;nextBurst=0
+ fingers.clear();particles.length=0;bonds.length=0
  Object.assign(gel,{naked:false,free:0,fold:0,grab:false,energy:0,nextSound:0})
  let s=3919
  const rand=()=>{s=s*16807%2147483647;return s/2147483647}
@@ -698,7 +683,10 @@ function initGel(){
   if(rad>1)continue
   x*=1.105;y*=1.105
   let ink=.45+.21*sin(7*y+5.8*x+2.2*sin(4*x-3.9*y))+.135*sin(x*17-22*y)+.21*rand()
-  const q={x,y,ox:x,oy:y,rx:x,ry:y,vx:0,vy:0,ink,bead:rand()<.46?.045+rand()**1.5*.052:0,type:.1+.9*rand(),weight:1.16+.32*(1-rad),dye:0}
+  // Preserve the seeded fruit pattern and kiwi seed placement.
+  if(rand()<.46)rand()
+  rand()
+  const q={x,y,ox:x,oy:y,rx:x,ry:y,vx:0,vy:0,ink,seedRadius:0,weight:1.16+.32*(1-rad),dye:0}
   // Pigment and seeds move with the same parcels as the pulp.
   if(hue===3){
    q.ink=.19+.67*exp(-13*(x-.06*y)**2)*(.97+.29*y)+.17*rand()
@@ -707,11 +695,10 @@ function initGel(){
    q.ink=.39+.47*segment**7+.16*rand()+.12*sqrt(rad)
   }else if(hue===5){
    q.ink=.22+.77*exp(-rad*11)+.18*rand()+.106*cos(28*Math.atan2(y,x))
-   if(rad>.109&&rad<.326&&rand()>.27){q.bead=.03+rand()*.012;q.type=0}
+   if(rad>.109&&rad<.326&&rand()>.27)q.seedRadius=.03+rand()*.012
   }
   for(const b of particles){
    let d=Math.hypot(b.x-x,b.y-y)
-   if(b.bead&&q.bead&&q.type&&d<.87*(b.bead+q.bead))q.bead=0
    if(d<.142)bonds.push({a:q,b,rest:d,len:d})
   }
   particles.push(q)
@@ -727,8 +714,7 @@ function nearestPulp(x,y){
  return particles.reduce((a,b)=>(a.x-x)**2+(a.y-y)**2<(b.x-x)**2+(b.y-y)**2?a:b)
 }
 function finishShell(){
- remaining=visibleShell=0
- jets.length=0
+ remaining=0
  statusEl.textContent='揉捏软芯，双指拉开'
 }
 function bareCore(color=hue){
@@ -843,7 +829,7 @@ function thread(ax,ay,bx,by,ink,width,amp){
   }
  }
 }
-function splat(map,cx,cy,size,amp,ink,bead,type){
+function splat(map,cx,cy,size,amp,ink,seedRadius){
   const pixels=map.image.data,D=R/span
   let x=R*.5+cx*D-.5,y=R*.5+cy*D-.5
   let radius=size*D,q=1/(radius*radius)
@@ -856,17 +842,17 @@ function splat(map,cx,cy,size,amp,ink,bead,type){
     field[r]+=s; pigment[r]+=s*ink
    }
   }
-  let rad=bead*D
+  let rad=seedRadius*D
   if(rad>0)for(let j=max(0,Math.ceil(y-rad));j<=min(R-1,y+rad);j++)for(let i=max(0,Math.ceil(x-rad));i<=min(R-1,x+rad);i++){
    let u=1-((j-y)**2+(i-x)**2)/(rad*rad)
    if(u<=0)continue
    let idx=(j*R+i)*4+2,value=255*sqrt(u)
-   if(pixels[idx]<value){pixels[idx]=value;pixels[idx+1]=type*255}
+   if(pixels[idx]<value)pixels[idx]=value
   }
 }
 function drawPulp(){
  field.fill(0);pigment.fill(0);liquid.image.data.fill(0)
- for(const a of particles)splat(liquid,a.x,a.y,.201,a.weight*(1-.77*a.dye),a.ink,a.bead,a.type)
+ for(const a of particles)splat(liquid,a.x,a.y,.201,a.weight*(1-.77*a.dye),a.ink,a.seedRadius)
  for(let {a,b} of bonds){
   let d=(a.x-b.x)**2+(a.y-b.y)**2
   if(d>.047)thread(a.x,a.y,b.x,b.y,.5*(a.ink+b.ink),max(1.8,1.15/sqrt(d)),.97)
@@ -883,87 +869,10 @@ function pack(map){
  map.needsUpdate=true
 }
 
-// Ejected pulp stretches over the peel. Heavy strands recede before the droplets land.
-const jets=[]
-let nextBurst=0
-function squeeze(x,y,force){
- nextBurst=clockTime+.38
- const count=reduceMotion.matches?5:Math.round(17*force)
- const spread=reduceMotion.matches?.32:1
- const width=min(2,1/zoom[0]),height=min(2,.72/zoom[1])
- // The soft core can move away from the middle of the canvas.
- let cx=0,cy=0
- for(const q of particles){cx+=q.x;cy+=q.y}
- const nx=x-cx/particles.length,ny=y-cy/particles.length
- const bias=clamp01((Math.hypot(nx,ny)-.1)/.57)
- const outward=Math.atan2(ny,nx)
- const strands=Math.ceil(count*.33)
- // Soften the last part of the flight near the screen edge.
- const bend=(origin,travel,limit)=>{
-  const room=max(.001,limit-Math.sign(travel)*origin)
-  return room*Math.tanh(travel/room)
- }
- for(let i=0;i<count;i++){
-  const strand=i<strands
-  const slot=strand?(i+rnd())/strands:(i-strands+rnd())/(count-strands)
-  const arc=PI*(1-(strand?.49:.39)*bias)
-  const angle=outward+(2*slot-1)*arc
-  const speed=(strand?.31+rnd()*.52:.67+rnd()*.96)*force*spread
-  const radius=(strand?.10+rnd()*.084:.042+rnd()**1.5*.093)*sqrt(force)
-  const margin=radius*1.22+.036
-  const dx=bend(x,cos(angle)*speed,width-margin)
-  const dy=bend(y,sin(angle)*speed,height-margin)
-  jets.push({x,y,dx,dy,pearl:!strand||i%2===0,
-   start:clockTime+rnd()*.058,life:(.48+rnd()*.29)*(strand?1.22:1),strand,radius,ink:.14+.64*rnd(),type:.1+.9*rnd()})
- }
- for(const q of particles){
-  const dx=q.x-x,dy=q.y-y,k=force*14*exp(-8*(dx*dx+dy*dy))
-  q.vx+=dx*k;q.vy+=dy*k
- }
- if(!muted&&ac){
-  pop(false,.15,0,.68)
-  for(let i=0;i<Math.ceil(force*5);i++)pop(true,.079-i*.007,.028+i*.042+Math.random()*.014,.76+Math.random()*1.04)
- }
-}
-function drawJets(){
- field.fill(0);pigment.fill(0);spray.image.data.fill(0)
- for(let i=jets.length-1;i>=0;i--){
-  const a=jets[i],t=(clockTime-a.start)/a.life
-  if(t<0)continue
-  if(t>=1){jets.splice(i,1);continue}
-  const r=a.radius*min(1,.28+10*t,(1-t)*3.3)
-  const reach=a.strand ? sin(PI*t**.66) : 1-(1-t)**3
-  const dx=a.dx*reach
-  const fall=t*t*min(1.55*a.life**2,max(0,a.y+min(2,.72/zoom[1])-a.radius+a.dy))
-  const dy=a.dy*reach-(a.strand?0:fall)
-  if(a.strand){
-   for(let j=0;j<8;j++){
-    const k=j/8
-    splat(spray,a.x+k*dx,a.y+k*dy-.045*sin(k*PI)*reach,r*(1.64-.94*k),1.76,a.ink,0,0)
-   }
-  }
-  splat(spray,a.x+dx,a.y+dy,r*(a.pearl?1.24:.88),3.4,a.ink,a.pearl?r*.82:0,a.type)
- }
- pack(spray)
-}
-
 initGel()
-function pop(lift,volume,delay=0,pitch=1){
- if(!master||muted)return
- const osc=ac.createOscillator(),gain=ac.createGain(),now=ac.currentTime+delay
- let base=(lift?254:366)*pitch
- osc.frequency.setValueAtTime(base,now)
- osc.frequency.exponentialRampToValueAtTime((lift?566:94)*pitch,now+.064)
- gain.gain.setValueAtTime(.0001,now)
- gain.gain.exponentialRampToValueAtTime(volume,now+.009)
- gain.gain.exponentialRampToValueAtTime(.0001,now+.092)
- osc.connect(gain).connect(master)
- osc.start(now);osc.stop(now+.095)
-}
 function pulpSound(lift=false){
  if(!master||!noise||muted||clockTime<gel.nextSound)return
  gel.nextSound=clockTime+.125
- if(remaining)pop(lift,.053)
  let now=ac.currentTime
  for(let k=0;k<3;k++){
   let source=ac.createBufferSource(),filter=ac.createBiquadFilter(),amp=ac.createGain()
@@ -1017,15 +926,6 @@ function launch(c,o){
  c.startYaw=Math.atan2(normal[0],normal[2])
  c.finalYaw=PI*2*rnd()
  remaining--;hitSound++;impact=min(1,impact+.19)
- if(c.tap&&remaining)squeeze(c.ax,c.ay,c.tap)
- else if(remaining&&z>0&&clockTime>=nextBurst){
-  for(const f of fingers.values()){
-   if(f.force<.78||Math.hypot(x-f.u,y-f.v)>.43)continue
-   squeeze(x,y,f.force*.66)
-   f.cracked=true
-   break
-  }
- }
  if(remaining===total-5)statusEl.textContent='沿裂口拉开，松手回弹'
 }
 function flight(c,dt){
@@ -1110,19 +1010,11 @@ function buildThree(T){
   let mesh=m.mesh=new T.Mesh(geom,mat);mesh.frustumCulled=false;mesh.renderOrder=m.part
   scene.add(mesh);m.geom=geom
  }
- const front=meshes[0].mesh.clone()
- front.material=front.material.clone()
- front.material.uniforms={...uni,layer:{value:-2},pulp:{value:spray}}
- front.material.transparent=true
- front.material.side=T.FrontSide
- front.renderOrder=5
- scene.add(front)
  return {resize:(w,h)=>renderer.setSize(w,h,false),render(){
   for(let m of meshes)if(m.part>0){
    m.mesh.visible=m.part<3?!gel.naked&&gel.fold<1&&(hue===0||hue===3||hue===4||hue===1&&m.part===2||hue===2&&m.part===1):!gel.naked
    if(m.mesh.visible)for(let k of keys)m.geom.attributes[k].needsUpdate=true
   }
-  front.visible=jets.length>0
   uni.openness.value=gel.free;uni.press.value=p;uni.hue.value=hue;
   renderer.render(scene,camera)
  }}
@@ -1211,8 +1103,7 @@ function begin(id,x=0,y=0,pressure){
  if(cell&&!cell.tap){
   excite(cell,x,y,0)
   cell.stuck=false;cell.delay=.045
-  // Keep the tap on its chip even when the pointer is released before it breaks.
-  cell.tap=.68+.32*(pressure??.68)
+  cell.tap=true
   fingers.get(id).cracked=true
  }
  return true
@@ -1293,19 +1184,12 @@ function updateShell(dt){
     A[j+a]=kind===0?q[a]:(a===2?-3:0)
    }
   }
-  // The final chip vents while cracking so nothing sprays after it falls off.
-  if(c.tap&&visibleShell===1&&c.age>c.delay){
-   squeeze(c.ax,c.ay,c.tap)
-   c.tap=0;c.delay=c.age+.28
-  }
   if(c.state===1&&!c.stuck&&c.age>c.delay)launch(c,[P[c.start*3],P[c.start*3+1],P[c.start*3+2]])
   else{
    for(let i=c.start;i<c.end;i++)if(P[3*i+2]>=-.02){visible++;break}
   }
  }
 
- visibleShell=visible
- // The hidden back must not keep pearls alive once the visible peel is gone.
  if(hadShell&&!visible){
   for(const c of panels)if(c.state<2)c.state=3
   finishShell()
@@ -1324,14 +1208,13 @@ function paint(dt){
  if(remaining<total){
   if(!gel.free)gel.free=.0011
   drawPulp()
-  if(jets.length)drawJets()
  }
  engine.render()
 }
 let last=0,carry=0
 function frame(ms){
  let dt=last?min(.066,(ms-last)/1000):1/60;last=ms
- let motion=jets.length||(gel.fold>0&&gel.fold<1)||held!==null||gel.energy>.014||abs(rate)+abs(p)>.0001||panels.some(c=>c.state===2&&c.age<.85||c.state===1&&(!c.stuck||c.age<.2))
+ let motion=(gel.fold>0&&gel.fold<1)||held!==null||gel.energy>.014||abs(rate)+abs(p)>.0001||panels.some(c=>c.state===2&&c.age<.85||c.state===1&&(!c.stuck||c.age<.2))
  if(dirty||motion){
   // Fixed steps keep the elastic response consistent on high refresh screens.
   carry+=dt
